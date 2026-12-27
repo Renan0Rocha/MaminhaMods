@@ -1,0 +1,19 @@
+<!-- Gera o Instalar.msi ou o Desinstalar.msi, conforme o Nome que o montar.ps1 passar. -->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputName>$(Nome)</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>pt-BR</Cultures>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>Nome=$(Nome);Versao=$(Versao);Arquivos=$(Arquivos)</DefineConstants>
+    <!-- De propósito: janelas próprias, só com OK (ICE20), REINSTALLMODE (ICE40), voltar para uma versão antiga (ICE61) e a mesma
+         pasta para todos os usuários (ICE91). O Desinstalar.msi não leva arquivos (ICE71) nem se registra (ICE82 e o aviso 1008). -->
+    <SuppressIces>ICE20;ICE40;ICE61;ICE91</SuppressIces>
+    <SuppressIces Condition="'$(Nome)' == 'Desinstalar'">$(SuppressIces);ICE71;ICE82</SuppressIces>
+    <SuppressSpecificWarnings Condition="'$(Nome)' == 'Desinstalar'">1008</SuppressSpecificWarnings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Nome).wxs;Comum.wxs" />
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,49 @@
+# BoplMorePlayers
+
+Bopl Battle com até **8 pessoas**, online ou no mesmo PC. O jogo original para em 4.
+
+*English: BepInEx mod for Bopl Battle 2.5.1 that raises the player limit from 4 to 8, both online (Steam invites) and on the
+same PC. Close the game, download the ZIP below and double-click `Instalar` inside it. Everyone in the room needs the mod, in the
+same version; new versions show up as a button in the main menu.*
+
+![Oito pessoas em uma partida](docs/partida.jpg)
+
+## Instalar
+
+1. Feche o jogo.
+2. Baixe o **[BoplMorePlayers.zip](../../releases/latest/download/BoplMorePlayers.zip)** e abra-o.
+3. Dê dois cliques em **Instalar**. O Windows pode avisar que não conhece o arquivo: ele não tem assinatura digital, que é paga.
+4. Abra o jogo pela Steam. No canto inferior direito do menu aparece `2.5.1 + BoplMorePlayers` e a versão.
+
+Para jogar online, todos da sala precisam do mod. Para tirar, feche o jogo e abra o **Desinstalar**, que vem no mesmo ZIP.
+
+## Atualizar
+
+Quando sai uma versão nova, aparece o botão **ATUALIZAR** no menu do jogo. Clique, espere baixar e abra o jogo de novo. Quem está
+em versões diferentes não entra na mesma sala. O que mudou em cada uma está no [CHANGELOG.md](CHANGELOG.md).
+
+## O que muda no jogo
+
+- Até 8 pessoas, com 8 cores de time. Quem escolhe a mesma cor joga junto, como no original.
+- Com 5 ou mais pessoas online, um engasgo na internet de um convidado trava só a tela dele, e não a de todos.
+- Lugares de nascer para 8 em todos os mapas, e telas de sala, placar e empate adaptadas.
+- Quem fecha o jogo depois de uma partida não desfaz mais o grupo.
+
+Com 4 pessoas ou menos, a partida funciona como no original. Se algo não der certo, veja o [AJUDA.md](AJUDA.md).
+
+## Para quem programa
+
+O mod é um plugin de BepInEx 5 em C#, com patches de Harmony. Para compilar, é preciso ter o jogo instalado e o SDK do .NET:
+
+```powershell
+dotnet build src -c Release
+dotnet test tests\BoplMorePlayers.Tests
+```
+
+- [ANALISE.md](ANALISE.md): como o jogo funciona por dentro e o porquê de cada decisão.
+- [TESTES.md](TESTES.md): como testar com até 8 jogos abertos no mesmo PC, sem a Steam, e como publicar uma versão.
+
+## Licença
+
+[MIT](LICENSE). O ZIP inclui, sem mudanças, o [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/tree/v5.4.23.5) e os
+componentes dele, cada um com a [própria licença](pacote/LICENCAS.txt). Este projeto não tem ligação com quem fez o Bopl Battle.

@@ -1,0 +1,12 @@
+# Compilação
+bin/
+obj/
+dist/
+
+# Só neste PC: o código do jogo e o de outro mod, que não são nossos; os registros das partidas, com o nome e o número da Steam de
+# quem jogou; o plano inicial do projeto; e a configuração do Claude Code
+decompiled/
+referencias/
+logs/
+BRIEFING-mod-bopl-8-players.md
+.claude/

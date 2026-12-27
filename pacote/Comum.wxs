@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O que o Instalar.msi e o Desinstalar.msi têm em comum: como acham a pasta do jogo e as janelas que mostram. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <!-- Onde está o jogo: a pasta que a Steam registrou, a Steam principal ou uma biblioteca SteamLibrary em qualquer disco, desde
+         que tenha o BoplBattle.exe. O Windows Installer faz as buscas em ordem alfabética, por isso os nomes A_ e PASTAACHADA. -->
+    <Property Id="A_REGISTRO">
+      <RegistrySearch Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1686940" Name="InstallLocation" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="A_STEAM">
+      <RegistrySearch Root="HKLM" Key="SOFTWARE\Valve\Steam" Name="InstallPath" Type="raw" Bitness="always32" />
+    </Property>
+    <Property Id="A_ANTERIOR">
+      <RegistrySearch Root="HKCU" Key="Software\BoplMorePlayers" Name="Pasta" Type="raw" />
+    </Property>
+    <Property Id="PASTAACHADA">
+      <DirectorySearch Id="Busca1" Path="[A_REGISTRO]" Depth="0" AssignToProperty="yes"><FileSearch Id="Exe1" Name="BoplBattle.exe" /></DirectorySearch>
+      <DirectorySearch Id="Busca2" Path="[A_STEAM]\steamapps\common\Bopl Battle" Depth="0" AssignToProperty="yes"><FileSearch Id="Exe2" Name="BoplBattle.exe" /></DirectorySearch>
+      <DirectorySearch Id="Busca3" Path="\SteamLibrary\steamapps\common\Bopl Battle" Depth="0" AssignToProperty="yes"><FileSearch Id="Exe3" Name="BoplBattle.exe" /></DirectorySearch>
+    </Property>
+    <!-- Os testes usam uma cópia do jogo, passando JOGO=<pasta> ao msiexec. Sem isso, tirar o mod usa a pasta em que ele foi
+         instalado, e instalar usa a pasta em que o jogo está agora. -->
+    <Property Id="JOGO" Secure="yes" />
+    <SetProperty Action="UsarPastaAnterior" Id="JOGO" Value="[A_ANTERIOR]" After="AppSearch" Sequence="first" Condition="REMOVE=&quot;ALL&quot; AND A_ANTERIOR AND NOT JOGO" />
+    <SetProperty Action="UsarPastaAchada" Id="JOGO" Value="[PASTAACHADA]" After="UsarPastaAnterior" Sequence="first" Condition="PASTAACHADA AND NOT JOGO" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="JOGO" Name="Bopl Battle">
+        <Directory Id="PASTABEPINEX" Name="BepInEx">
+          <Directory Id="PASTACACHE" Name="cache" />
+          <Directory Id="PASTACONFIG" Name="config" />
+          <Directory Id="PASTACORE" Name="core" />
+          <Directory Id="PASTAPATCHERS" Name="patchers" />
+          <Directory Id="PASTAPLUGINS" Name="plugins" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+  </Fragment>
+
+  <!-- Dois cliques e pronto: uma barra de andamento e uma janela no final. Os textos estão em cada pacote. -->
+  <Fragment>
+    <UI Id="Janelas">
+      <TextStyle Id="Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="Titulo" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="Normal" />
+      <DialogRef Id="ErrorDlg" />
+
+      <Dialog Id="Andamento" Width="370" Height="75" Title="BoplMorePlayers" Modeless="yes">
+        <Control Id="Titulo" Type="Text" X="20" Y="15" Width="330" Height="15" NoPrefix="yes" TabSkip="no" Text="{\Titulo}[TituloAndamento]" />
+        <Control Id="Barra" Type="ProgressBar" X="20" Y="38" Width="330" Height="10" Text="[TituloAndamento]">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="Pronto" Width="370" Height="120" Title="BoplMorePlayers">
+        <Control Id="Titulo" Type="Text" X="20" Y="15" Width="330" Height="15" NoPrefix="yes" Text="{\Titulo}[TituloPronto]" />
+        <Control Id="Texto" Type="Text" X="20" Y="35" Width="330" Height="45" NoPrefix="yes" Text="[TextoPronto]" />
+        <Control Id="Ok" Type="PushButton" X="294" Y="93" Width="56" Height="17" Default="yes" Cancel="yes" Text="OK">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="Erro" Width="370" Height="120" Title="BoplMorePlayers">
+        <Control Id="Titulo" Type="Text" X="20" Y="15" Width="330" Height="15" NoPrefix="yes" Text="{\Titulo}Não deu certo" />
+        <Control Id="Texto" Type="Text" X="20" Y="35" Width="330" Height="45" NoPrefix="yes" Text="[TextoErro]" />
+        <Control Id="Ok" Type="PushButton" X="294" Y="93" Width="56" Height="17" Default="yes" Cancel="yes" Text="OK">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <!-- Sem o "Tentar Novamente" de costume: depois dele o Windows Installer passa 40 s procurando quem usa um winhttp.dll
+           qualquer e lista dezenas de programas. Fechar o jogo e abrir o arquivo de novo leva 1 s. -->
+      <Dialog Id="FilesInUse" Width="370" Height="150" Title="BoplMorePlayers" KeepModeless="yes">
+        <Control Id="Titulo" Type="Text" X="20" Y="15" Width="330" Height="15" NoPrefix="yes" Text="{\Titulo}O jogo está aberto" />
+        <Control Id="Texto" Type="Text" X="20" Y="35" Width="330" Height="15" NoPrefix="yes" Text="Feche o programa abaixo e abra o $(Nome) de novo." />
+        <Control Id="Lista" Type="ListBox" X="20" Y="54" Width="330" Height="55" Property="FileInUseProcess" Sunken="yes" TabSkip="yes" />
+        <Control Id="Ok" Type="PushButton" X="294" Y="123" Width="56" Height="17" Default="yes" Cancel="yes" Text="OK">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <InstallUISequence>
+        <Show Dialog="Andamento" Before="ExecuteAction" />
+        <Show Dialog="Pronto" OnExit="success" />
+        <Show Dialog="Erro" OnExit="error" />
+      </InstallUISequence>
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Fragment>
+</Wix>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Instalador de um clique. É só uma lista de arquivos e a pasta de destino: nenhum programa ou script nosso roda no PC da
+     pessoa, e por isso os antivírus desconfiam menos dele do que de um .bat ou .exe. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="BoplMorePlayers" Manufacturer="BoplMorePlayers" Version="$(Versao)" Language="1046" Codepage="1252"
+           Scope="perUser" InstallerVersion="500" UpgradeCode="f3c1b0d7-6a0e-4d0c-9a55-2f0c6f7f8a31">
+    <SummaryInformation Description="Bopl Battle com até 8 pessoas" Codepage="1252" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- A versão nova entra antes de a antiga sair: assim a configuração que a pessoa mudou não é apagada. -->
+    <MajorUpgrade AllowDowngrades="yes" Schedule="afterInstallExecute" />
+    <!-- Sempre grava os nossos arquivos por cima dos que estiverem lá, mesmo os copiados à mão ou de uma instalação anterior. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
+    <SetProperty Action="GravarDeNovo" Id="REINSTALL" Value="ALL" Before="CostInitialize" Sequence="ui" Condition="Installed AND NOT REMOVE" />
+    <!-- Sem ponto de restauração do Windows, que levava 10 s: só entram arquivos na pasta do jogo. -->
+    <Property Id="MSIFASTINSTALL" Value="1" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPCOMMENTS" Value="Inclui, sem mudanças, o BepInEx 5.4.23.5. As licenças estão em BepInEx\core\LICENCAS.txt." />
+
+    <Launch Condition="JOGO OR REMOVE=&quot;ALL&quot;" Message="Não achei o Bopl Battle neste PC." />
+    <!-- Com o mod já instalado, o Windows Installer só regrava na mesma pasta de antes. -->
+    <Launch Condition="NOT Installed OR REMOVE=&quot;ALL&quot; OR A_ANTERIOR ~&lt;&lt; JOGO" Message="O jogo mudou de pasta desde que o mod foi instalado. Abra o Desinstalar e depois o Instalar de novo." />
+    <Files Directory="JOGO" Include="$(Arquivos)\**" />
+
+    <!-- O que o BepInEx cria ao abrir o jogo também sai quando a pessoa remove o mod. -->
+    <Component Id="CriadosPeloJogo" Directory="PASTABEPINEX" Guid="0b8c7f0e-51a5-4f43-8a0b-7d1f5a9d6e52">
+      <RegistryValue Root="HKCU" Key="Software\BoplMorePlayers" Name="Pasta" Value="[JOGO]" KeyPath="yes" />
+      <RemoveFile Id="Registros" Name="LogOutput*" On="uninstall" />
+      <RemoveFile Id="Cache" Directory="PASTACACHE" Name="*" On="uninstall" />
+      <RemoveFile Id="Configuracao" Directory="PASTACONFIG" Name="com.renanrocha.boplmoreplayers.cfg" On="uninstall" />
+      <!-- O que a atualização por dentro do jogo deixa até ele abrir de novo (src/Updates/ModFile.cs). -->
+      <RemoveFile Id="Antigas" Directory="PASTAPLUGINS" Name="BoplMorePlayers.dll.antiga*" On="uninstall" />
+      <RemoveFile Id="Novas" Directory="PASTAPLUGINS" Name="BoplMorePlayers.dll.nova*" On="uninstall" />
+      <RemoveFolder Id="SemCache" Directory="PASTACACHE" On="uninstall" />
+      <RemoveFolder Id="SemPatchers" Directory="PASTAPATCHERS" On="uninstall" />
+      <RemoveFolder Id="SemConfig" Directory="PASTACONFIG" On="uninstall" />
+      <RemoveFolder Id="SemBepInEx" On="uninstall" />
+    </Component>
+
+    <Property Id="TituloAndamento" Value="Instalando o mod..." />
+    <Property Id="TituloPronto" Value="Mod instalado" />
+    <Property Id="TextoPronto" Value="Agora abra o Bopl Battle pela Steam. No canto inferior direito do menu tem de aparecer: 2.5.1 + BoplMorePlayers $(Versao)" />
+    <Property Id="TextoErro" Value="Copie à mão para a pasta do jogo a pasta BepInEx e os arquivos winhttp e doorstop_config, que vieram junto com o Instalar." />
+    <UIRef Id="Janelas" />
+  </Package>
+</Wix>

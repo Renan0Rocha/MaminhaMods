@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tira o mod com dois cliques, tenha ele vindo do Instalar.msi ou de arquivos copiados à mão. Também não roda nenhum programa
+     nosso, e não fica registrado no Windows. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="BoplMorePlayers" Manufacturer="BoplMorePlayers" Version="$(Versao)" Language="1046" Codepage="1252"
+           Scope="perUser" InstallerVersion="500" UpgradeCode="7d0a2c4e-93b1-4c7f-8e26-5b1f0c9a3d64">
+    <SummaryInformation Description="Remove o BoplMorePlayers do Bopl Battle" Codepage="1252" />
+    <Property Id="MSIFASTINSTALL" Value="1" />
+
+    <SetProperty Action="UsarPastaDoMod" Id="JOGO" Value="[A_ANTERIOR]" After="UsarPastaAchada" Sequence="first" Condition="A_ANTERIOR AND NOT JOGO" />
+    <Launch Condition="JOGO" Message="Não achei o Bopl Battle neste PC." />
+
+    <!-- O que o Instalar.msi pôs, em qualquer versão. -->
+    <Upgrade Id="f3c1b0d7-6a0e-4d0c-9a55-2f0c6f7f8a31">
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Property="MODINSTALADO" />
+    </Upgrade>
+
+    <!-- O que foi copiado à mão ou criado pelo BepInEx ao abrir o jogo. As pastas só saem se ficarem vazias. -->
+    <Component Id="CopiadosAMao" Directory="JOGO" KeyPath="yes" Guid="c1e5a7d2-0f4b-4b36-9d58-2a7e6b8f1c03">
+      <RemoveFile Id="Winhttp" Name="winhttp.dll" On="install" />
+      <RemoveFile Id="Doorstop" Name="doorstop_config.ini" On="install" />
+      <RemoveFile Id="Registros" Directory="PASTABEPINEX" Name="LogOutput*" On="install" />
+      <RemoveFile Id="Cache" Directory="PASTACACHE" Name="*" On="install" />
+      <RemoveFile Id="Nucleo" Directory="PASTACORE" Name="*" On="install" />
+      <RemoveFile Id="ConfiguracaoBepInEx" Directory="PASTACONFIG" Name="BepInEx.cfg" On="install" />
+      <RemoveFile Id="Configuracao" Directory="PASTACONFIG" Name="com.renanrocha.boplmoreplayers.cfg" On="install" />
+      <RemoveFile Id="Mod" Directory="PASTAPLUGINS" Name="BoplMorePlayers.dll" On="install" />
+      <RemoveFile Id="Antigas" Directory="PASTAPLUGINS" Name="BoplMorePlayers.dll.antiga*" On="install" />
+      <RemoveFile Id="Novas" Directory="PASTAPLUGINS" Name="BoplMorePlayers.dll.nova*" On="install" />
+      <RemoveFolder Id="SemCache" Directory="PASTACACHE" On="install" />
+      <RemoveFolder Id="SemNucleo" Directory="PASTACORE" On="install" />
+      <RemoveFolder Id="SemConfig" Directory="PASTACONFIG" On="install" />
+      <RemoveFolder Id="SemPatchers" Directory="PASTAPATCHERS" On="install" />
+      <RemoveFolder Id="SemPlugins" Directory="PASTAPLUGINS" On="install" />
+      <RemoveFolder Id="SemBepInEx" Directory="PASTABEPINEX" On="install" />
+    </Component>
+
+    <InstallExecuteSequence>
+      <RemoveExistingProducts After="InstallInitialize" />
+      <ProcessComponents Suppress="yes" />
+      <RegisterUser Suppress="yes" />
+      <RegisterProduct Suppress="yes" />
+      <PublishFeatures Suppress="yes" />
+      <PublishProduct Suppress="yes" />
+    </InstallExecuteSequence>
+
+    <Property Id="TituloAndamento" Value="Removendo o mod..." />
+    <Property Id="TituloPronto" Value="Mod removido" />
+    <Property Id="TextoPronto" Value="O Bopl Battle voltou ao original. Para usar o mod de novo, abra o Instalar." />
+    <Property Id="TextoErro" Value="Apague à mão, na pasta do jogo, a pasta BepInEx e os arquivos winhttp e doorstop_config." />
+    <UIRef Id="Janelas" />
+  </Package>
+</Wix>

@@ -1,0 +1,84 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>BoplMorePlayers</AssemblyName>
+    <RootNamespace>BoplMorePlayers</RootNamespace>
+    <!-- A versão é a constante de Plugin.cs, a mesma que o jogo mostra no menu e compara entre os jogadores. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\Plugin.cs')), 'string Version = "([0-9.]+)"').Groups[1].Value)</Version>
+    <LangVersion>latest</LangVersion>
+    <!-- Necessário para acessar membros privados do jogo via assembly publicizado. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Onde o mod procura atualizações (Updates/ModUpdate.cs) e o publicar.ps1 as publica. -->
+    <RepositoryUrl>https://github.com/Renan0Rocha/BoplMorePlayers</RepositoryUrl>
+    <!-- Sem isto, a DLL leva dentro dela o caminho desta pasta, com o nome do usuário do Windows. -->
+    <PathMap>$(MSBuildProjectDirectory)=src</PathMap>
+
+    <!-- Sobrescreva com -p:BoplGameDir=... / -p:BoplProfile=... se os caminhos forem outros. -->
+    <BoplGameDir>C:\Program Files (x86)\Steam\steamapps\common\Bopl Battle</BoplGameDir>
+    <BoplManaged>$(BoplGameDir)\BoplBattle_Data\Managed</BoplManaged>
+    <BoplProfile>$(APPDATA)\Thunderstore Mod Manager\DataFolder\BoplBattle\profiles\More Players</BoplProfile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Core" Version="5.*" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BoplMorePlayers.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(BoplManaged)\Assembly-CSharp.dll</HintPath>
+      <Publicize>true</Publicize>
+      <Private>false</Private>
+    </Reference>
+    <!-- Fachada que o BepInEx.dll referencia; ela redireciona os tipos para os módulos abaixo. -->
+    <Reference Include="UnityEngine">
+      <HintPath>$(BoplManaged)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(BoplManaged)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>$(BoplManaged)\UnityEngine.UnityWebRequestModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(BoplManaged)\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(BoplManaged)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(BoplManaged)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.InputSystem">
+      <HintPath>$(BoplManaged)\Unity.InputSystem.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Facepunch.Steamworks.Win64">
+      <HintPath>$(BoplManaged)\Facepunch.Steamworks.Win64.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Copia o plugin para o perfil do Thunderstore depois de cada build, se o perfil existir. -->
+  <Target Name="DeployToProfile" AfterTargets="Build" Condition="Exists('$(BoplProfile)\BepInEx\plugins')">
+    <ItemGroup>
+      <PluginFiles Include="$(TargetPath)" />
+      <PluginFiles Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(BoplProfile)\BepInEx\plugins\$(AssemblyName)" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="Plugin copiado para $(BoplProfile)\BepInEx\plugins\$(AssemblyName)" />
+  </Target>
+
+</Project>
