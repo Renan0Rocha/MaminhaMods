@@ -227,7 +227,9 @@ namespace BoplMorePlayers.Central
         private static void LeaveAlone()
         {
             Plugin.Log.LogWarning("Nenhum sinal dos outros jogadores há tempo demais: a internet daqui caiu. Saindo da partida sozinho.");
-            ErrorHandlingTextDisconnect.SetMainMenuLogMessage("Sua internet caiu, e a partida continuou sem você.");
+            ErrorHandlingTextDisconnect.SetMainMenuLogMessage(Settings.Get().Language == Language.PTBR
+                ? "Sua internet caiu, e a partida continuou sem você."
+                : "Your connection dropped, and the match went on without you.");
             GameSessionHandler.LeaveGame(abandonLobbyEntirely: false);
         }
 

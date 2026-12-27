@@ -1,5 +1,4 @@
 using BoplMorePlayers.Network;
-using BoplMorePlayers.Updates;
 using HarmonyLib;
 using Steamworks;
 using Steamworks.Data;
@@ -87,7 +86,7 @@ namespace BoplMorePlayers.Patches
 
             Plugin.Log.LogWarning($"Saindo do lobby {lobby.Id}: versão '{lobbyVersion}' é incompatível com '{Constants.version}'.");
             lobby.Leave();
-            ModUpdate.Look();
+            Plugin.LookForUpdates();
         }
     }
 }

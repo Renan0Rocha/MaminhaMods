@@ -70,6 +70,10 @@ param(
     [int]$CentralDe = 0,
     [Parameter(Mandatory)][string]$Pasta,
     [string]$ModDll = '',
+    # Cópias com o pacote do Thunderstore ("1,3"), na mesma partida das outras: a DLL sem o atualizador, na pasta em que o gerenciador
+    # de mods a põe, e o BepInEx configurado como o de lá.
+    [string]$Thunderstore = '',
+    [string]$ThunderstoreDll = '',
     [string]$TesteDll = '',
     [string]$Jogo = 'C:\Program Files (x86)\Steam\steamapps\common\Bopl Battle',
     [string]$BepInEx = "$env:APPDATA\Thunderstore Mod Manager\DataFolder\BoplBattle\cache\BepInEx-BepInExPack\5.4.2305\BepInExPack\BepInEx"
@@ -78,6 +82,8 @@ param(
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 if (-not $ModDll) { $ModDll = Join-Path $PSScriptRoot '..\..\src\bin\Release\BoplMorePlayers.dll' }
+if (-not $ThunderstoreDll) { $ThunderstoreDll = Join-Path $PSScriptRoot '..\..\src\bin\Thunderstore\BoplMorePlayers.dll' }
+$doThunderstore = @($Thunderstore -split ',' | Where-Object { $_ -ne '' } | ForEach-Object { [int]$_ })
 if (-not $TesteDll) { $TesteDll = Join-Path $PSScriptRoot 'bin\Release\BoplLocalMultiplayer.dll' }
 # Outras cópias de teste podem estar rodando (com outra -Porta e outra -Pasta); o jogo de verdade, não.
 $jogoAberto = Get-CimInstance Win32_Process -Filter "Name='BoplBattle.exe'" | Where-Object { $_.CommandLine -notmatch 'copia\d+(-volta)?\\BepInEx' }
@@ -144,7 +150,11 @@ function Reset-Copia([int]$i, [string]$raiz) {
         Copy-Item -Recurse "$BepInEx\core" "$raiz\core"
     }
 
-    @'
+    if ($doThunderstore -contains $i) {
+        # O que vem no pacote de lá, só sem a janela preta do log.
+        (Get-Content -Raw "$BepInEx\config\BepInEx.cfg") -replace '(?s)(\[Logging\.Console\].*?\nEnabled = )true', '$1false' | Set-Content -Encoding ascii "$raiz\config\BepInEx.cfg"
+    } else {
+        @'
 [Chainloader]
 HideManagerGameObject = true
 
@@ -154,14 +164,21 @@ Enabled = false
 [Logging.Disk]
 LogLevels = Fatal, Error, Warning, Message, Info
 '@ | Set-Content -Encoding ascii "$raiz\config\BepInEx.cfg"
+    }
 
-    Remove-Item "$raiz\plugins\*", "$raiz\LogOutput.log*", "$raiz\config\com.renanrocha.boplmoreplayers.cfg" -ErrorAction SilentlyContinue
-    $opcoes = '[Geral]', "ProcurarAtualizacoes = $($Modo -eq 'atualizar')"
-    if ($CentralDe) { $opcoes += '[Rede]', "CentralAPartirDe = $CentralDe" }
+    Remove-Item -Recurse "$raiz\plugins\*", "$raiz\LogOutput.log*", "$raiz\config\com.renanrocha.boplmoreplayers.cfg" -ErrorAction SilentlyContinue
+    # Os nomes em português são os da 0.4.0, para poder comparar com ela.
+    $procura = $Modo -eq 'atualizar'
+    $opcoes = '[General]', "CheckForUpdates = $procura", '[Geral]', "ProcurarAtualizacoes = $procura"
+    if ($CentralDe) { $opcoes += '[Network]', "CentralFrom = $CentralDe", '[Rede]', "CentralAPartirDe = $CentralDe" }
     $opcoes | Set-Content -Encoding ascii "$raiz\config\com.renanrocha.boplmoreplayers.cfg"
 
     Copy-Item $TesteDll "$raiz\plugins\"
-    if (-not $SemMod -and $i -ne $CopiaSemMod) {
+    if ($SemMod -or $i -eq $CopiaSemMod) { return }
+    if ($doThunderstore -contains $i) {
+        New-Item -ItemType Directory -Force "$raiz\plugins\Autor-BoplMorePlayers" | Out-Null
+        Copy-Item $ThunderstoreDll "$raiz\plugins\Autor-BoplMorePlayers\"
+    } else {
         Copy-Item $ModDll "$raiz\plugins\"
     }
 }

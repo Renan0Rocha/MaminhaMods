@@ -8,7 +8,6 @@ using BoplMorePlayers.Match;
 using BoplMorePlayers.Network;
 using BoplMorePlayers.Patches;
 using BoplMorePlayers.Room;
-using BoplMorePlayers.Updates;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -37,36 +36,54 @@ namespace BoplMorePlayers
         private static Plugin instance;
         private static bool applicationQuitting;
         private static bool modNetworkActive;
-        private static bool checkForUpdates;
         private static bool reportedLobbyError;
 
         private void Awake()
         {
             instance = this;
             Log = Logger;
+
+            // Sem isto, o objeto do BepInEx é destruído quando a primeira cena abre, e este componente vai junto. É o que faz a
+            // opção HideManagerGameObject do BepInEx, que vem desligada no pacote do Thunderstore.
+            gameObject.hideFlags = HideFlags.HideAndDontSave;
+
             Application.quitting += OnApplicationQuitting;
             BindConfig();
 
             // Antes do resto e à parte dele: se uma atualização do jogo quebrar o mod, é por aqui que o conserto chega.
-            if (checkForUpdates)
-            {
-                StartUpdates();
-            }
-
+            StartUpdates();
             SceneManager.sceneLoaded += OnSceneLoaded;
             StartMod();
         }
 
+        // As regras do Thunderstore não aceitam mod que se atualiza sozinho: a DLL de lá não leva a pasta Updates.
         private void StartUpdates()
         {
+#if !THUNDERSTORE
+            bool checkForUpdates = Config.Bind("General", "CheckForUpdates", true,
+                "Checks GitHub for a new version of the mod when the menu opens. Nothing is downloaded unless you click.").Value;
+            if (!checkForUpdates)
+            {
+                return;
+            }
+
             try
             {
-                ModUpdate.Start(this, Info.Location);
+                Updates.ModUpdate.Start(this, Info.Location);
             }
             catch (Exception exception)
             {
                 Log.LogError($"O mod não vai procurar atualizações: {exception}");
             }
+#endif
+        }
+
+        // Quando uma sala recusa a pessoa por estar em outra versão, pode ter acabado de sair uma nova.
+        internal static void LookForUpdates()
+        {
+#if !THUNDERSTORE
+            Updates.ModUpdate.Look();
+#endif
         }
 
         private static void StartMod()
@@ -145,7 +162,7 @@ namespace BoplMorePlayers
                 typeof(AbilityRowPatch),
                 typeof(DrawWinnersSlotsPatch));
 
-            Log.LogInfo($"{Name} {Version} carregado. MaxPlayers = {MaxPlayers}, CentralAPartirDe = {CentralFrom}, " +
+            Log.LogInfo($"{Name} {Version} carregado. MaxPlayers = {MaxPlayers}, CentralFrom = {CentralFrom}, " +
                         $"FirstGuestPlayerId = {FirstGuestPlayerId}, IgnoreMembersWithoutMod = {IgnoreMembersWithoutMod}.");
         }
 
@@ -175,30 +192,28 @@ namespace BoplMorePlayers
             }
         }
 
+        // Em inglês, porque o arquivo de configuração é o mesmo para quem baixa pelo Thunderstore.
         private void BindConfig()
         {
-            MaxPlayers = Config.Bind("Geral", "MaxPlayers", Protocol.MaxPlayers,
-                new ConfigDescription("Vagas no lobby online quando você é o host (o jogo original tem 4).",
+            MaxPlayers = Config.Bind("General", "MaxPlayers", Protocol.MaxPlayers,
+                new ConfigDescription("Online lobby size when you are the host (4 in the original game).",
                     new AcceptableValueRange<int>(2, Protocol.MaxPlayers))).Value;
 
-            checkForUpdates = Config.Bind("Geral", "ProcurarAtualizacoes", true,
-                "Ao abrir o menu, vê no GitHub se saiu uma versão nova do mod e avisa. Nada é baixado sem o seu clique.").Value;
+            IgnoreMembersWithoutMod = Config.Bind("General", "IgnoreMembersWithoutMod", true,
+                $"After {ModPresence.GracePeriodSeconds:F0} s, ignores anyone in the lobby who doesn't have {Name}, or has another " +
+                "version of it. Otherwise that person never gets ready and the host can't start.").Value;
 
-            CentralFrom = Config.Bind("Rede", "CentralAPartirDe", 5,
-                new ConfigDescription("Com este número de jogadores ou mais, um dos jogos (no começo, o do dono da sala) junta os " +
-                                      "comandos de todos e devolve prontos, e um engasgo na internet de alguém só trava a tela dessa " +
-                                      "pessoa. Com menos, vale o jeito original, em que todos esperam por todos. Vale a escolha do " +
-                                      "dono da sala; 9 = nunca.",
+            CentralFrom = Config.Bind("Network", "CentralFrom", 5,
+                new ConfigDescription("With this many players or more, one of the games (at first, the host's) gathers everyone's inputs " +
+                                      "and sends them back together, so a hiccup in a guest's connection only freezes that guest's " +
+                                      "screen. With fewer players, everyone waits for everyone, as in the original game. The host's " +
+                                      "value applies to the whole lobby; 9 = never.",
                     new AcceptableValueRange<int>(2, Protocol.MaxPlayers + 1))).Value;
 
             FirstGuestPlayerId = Config.Bind("Debug", "FirstGuestPlayerId", 2,
-                new ConfigDescription("Id do primeiro convidado quando você é o host. Deixe 2 para jogar. Num teste de 2 " +
-                                      "pessoas, use 5 para o convidado virar o jogador 5 e testar o caminho dos jogadores 5 a 8.",
+                new ConfigDescription("Player number of the first guest when you are the host. Leave it at 2 to play. In a test with 2 " +
+                                      "people, 5 turns the guest into player 5.",
                     new AcceptableValueRange<int>(2, Protocol.MaxPlayers))).Value;
-
-            IgnoreMembersWithoutMod = Config.Bind("Geral", "IgnoreMembersWithoutMod", true,
-                $"Depois de {ModPresence.GracePeriodSeconds:F0} s, ignora quem está no lobby sem o {Name} (ou com outra versão). " +
-                "Sem isso, um jogador assim nunca fica pronto e o START não libera.").Value;
         }
 
         // Patches que só funcionam juntos ficam no mesmo grupo, com um Harmony próprio. Se um deles falhar (por
@@ -256,8 +271,7 @@ namespace BoplMorePlayers
             }
             else
             {
-                Log.LogError($"Cena '{scene.name}' carregada, mas o GameObject do plugin foi destruído. " +
-                             "Confira HideManagerGameObject = true no BepInEx.cfg.");
+                Log.LogError($"Cena '{scene.name}' carregada, mas o GameObject do plugin foi destruído.");
             }
 
             TeamPalette.ExtendLoaded();
@@ -273,7 +287,7 @@ namespace BoplMorePlayers
             }
 
             // Sem UnpatchSelf() aqui: os patches têm de continuar valendo mesmo sem este componente.
-            Log.LogError("Plugin destruído com o jogo ainda rodando. Confira HideManagerGameObject = true no BepInEx.cfg.");
+            Log.LogError("Plugin destruído com o jogo ainda rodando.");
         }
     }
 }

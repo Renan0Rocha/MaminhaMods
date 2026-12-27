@@ -55,7 +55,7 @@ namespace BoplMorePlayers.Updates
             };
         }
 
-        // Ao abrir o menu e quando uma sala recusa a pessoa por estar em outra versão.
+        // Ao abrir o menu e quando uma sala recusa a pessoa por estar em outra versão (Plugin.LookForUpdates).
         public static void Look()
         {
             if (plugin != null && repository.Length > 0 && !isChecking && !IsBusy)

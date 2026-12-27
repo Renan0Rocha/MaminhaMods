@@ -14,6 +14,9 @@
     <RepositoryUrl>https://github.com/Renan0Rocha/BoplMorePlayers</RepositoryUrl>
     <!-- Sem isto, a DLL leva dentro dela o caminho desta pasta, com o nome do usuário do Windows. -->
     <PathMap>$(MSBuildProjectDirectory)=src</PathMap>
+    <!-- Thunderstore: igual à Release, sem a pasta Updates. Lá quem atualiza é o gerenciador de mods (pacote/thunderstore). -->
+    <Configurations>Debug;Release;Thunderstore</Configurations>
+    <Optimize Condition="'$(Configuration)' == 'Thunderstore'">true</Optimize>
 
     <!-- Sobrescreva com -p:BoplGameDir=... / -p:BoplProfile=... se os caminhos forem outros. -->
     <BoplGameDir>C:\Program Files (x86)\Steam\steamapps\common\Bopl Battle</BoplGameDir>
@@ -28,6 +31,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BoplMorePlayers.Tests" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Thunderstore'">
+    <Compile Remove="Updates\**" />
   </ItemGroup>
 
   <ItemGroup>

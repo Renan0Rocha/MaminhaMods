@@ -53,6 +53,12 @@ Para publicar uma versão:
 1. Mude a constante `Version` em `src\Plugin.cs`.
 2. Escreva no [CHANGELOG.md](CHANGELOG.md) o que mudou. A primeira frase aparece embaixo do botão ATUALIZAR e tem até 90 letras.
 3. Faça o commit e rode `.\publicar.ps1`: ele testa, monta os arquivos e publica no GitHub.
+4. Para o Thunderstore, o site de mods da comunidade, escreva a mudança também em
+   [pacote/thunderstore/CHANGELOG.md](pacote/thunderstore/CHANGELOG.md), em inglês, rode `.\pacote\thunderstore\montar.ps1` e envie o
+   ZIP pela [página de envio](https://thunderstore.io/package/create/). É o mesmo mod, sem o botão ATUALIZAR: lá quem atualiza é o
+   gerenciador de mods.
+
+Os dois lugares têm de receber a mesma versão, porque quem está em versões diferentes não entra na mesma sala.
 
 Se uma versão sair com defeito, publique uma maior com o conserto: apagar a ruim não traz de volta quem já atualizou.
 
