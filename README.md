@@ -40,8 +40,21 @@ dotnet build src -c Release
 dotnet test tests\BoplMorePlayers.Tests
 ```
 
-- [ANALISE.md](ANALISE.md): como o jogo funciona por dentro e o porquê de cada decisão.
-- [TESTES.md](TESTES.md): como testar com até 8 jogos abertos no mesmo PC, sem a Steam, e como publicar uma versão.
+Para testar uma partida online sem a Steam, o simulador abre várias cópias do jogo no mesmo PC, cada uma com um robô jogando. O jogo
+de verdade precisa estar fechado:
+
+```powershell
+dotnet build tests\LocalMultiplayer -c Release
+.\tests\LocalMultiplayer\rodar.ps1 -Copias 5 -Pasta C:\Temp\bopl-teste
+```
+
+Para publicar uma versão:
+
+1. Mude a constante `Version` em `src\Plugin.cs`.
+2. Escreva no [CHANGELOG.md](CHANGELOG.md) o que mudou. A primeira frase aparece embaixo do botão ATUALIZAR e tem até 90 letras.
+3. Faça o commit e rode `.\publicar.ps1`: ele testa, monta os arquivos e publica no GitHub.
+
+Se uma versão sair com defeito, publique uma maior com o conserto: apagar a ruim não traz de volta quem já atualizou.
 
 ## Licença
 

@@ -10,7 +10,7 @@ namespace BoplMorePlayers.Network
         public const int MaxPlayers = 8;
 
         // Byte 0 dos pacotes de 6 bytes. No vanilla, 5 e 6 eram ping/resposta de lobby e colidiam com
-        // os playerIds 5 e 6 dos acks de partida (ANALISE.md, 3.7). Com o mod, 1..253 são ids de jogador.
+        // os playerIds 5 e 6 dos acks de partida. Com o mod, 1..253 são ids de jogador.
         public const byte LobbyPingByte = 254;
         public const byte LobbyPongByte = 255;
     }

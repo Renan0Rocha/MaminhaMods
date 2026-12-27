@@ -5,7 +5,7 @@ using UnityEngine;
 namespace BoplMorePlayers.Network
 {
     // Tira de SteamManager.connectedPlayers quem está no lobby sem o mod. Um jogador vanilla que tenta entrar vê o erro
-    // de versão, mas continua membro do lobby Steam até fechar o jogo (ANALISE.md, seção 9); enquanto estiver na lista,
+    // de versão, mas continua membro do lobby Steam até fechar o jogo; enquanto estiver na lista,
     // ele nunca fica pronto e o START não libera.
     internal static class LobbyMemberFilter
     {

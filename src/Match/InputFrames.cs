@@ -15,7 +15,7 @@ namespace BoplMorePlayers.Match
         private static bool reportedMismatch;
 
         // Chamado depois de Host.Init, que limpa a fila vanilla. Sem isto, cada máquina começaria a rodada
-        // seguinte com um número diferente de frames sobrando: foi o bug de placar do MoreBopl (ANALISE.md, 6.3).
+        // seguinte com um número diferente de frames sobrando, e o placar deixaria de ser o mesmo em todas as telas.
         public static void Reset()
         {
             extraFrames.Clear();

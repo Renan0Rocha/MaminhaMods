@@ -246,7 +246,7 @@ namespace BoplMorePlayers
         }
 
         // Estático de propósito: o evento continua disparando mesmo que a Unity destrua este
-        // componente, e é justamente isso que precisamos detectar (ANALISE.md, seção 2).
+        // componente, e é justamente isso que precisamos detectar.
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             // A Unity sobrecarrega == para objetos destruídos, então "instance != null" é falso após Destroy.
@@ -272,7 +272,7 @@ namespace BoplMorePlayers
                 return;
             }
 
-            // Sem UnpatchSelf() aqui: foi isso que desfez todos os patches do MoreBopl.
+            // Sem UnpatchSelf() aqui: os patches têm de continuar valendo mesmo sem este componente.
             Log.LogError("Plugin destruído com o jogo ainda rodando. Confira HideManagerGameObject = true no BepInEx.cfg.");
         }
     }

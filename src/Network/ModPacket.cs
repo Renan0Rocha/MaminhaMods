@@ -23,7 +23,7 @@ namespace BoplMorePlayers.Network
     //   8       N      payload
     //   8+N     0..2   zeros, só quando o total coincidiria com um tamanho vanilla
     //
-    // O jogo reconhece os próprios pacotes só pelo tamanho (ANALISE.md, 3.3). O mod reconhece os dele pelo
+    // O jogo reconhece os próprios pacotes só pelo tamanho. O mod reconhece os dele pelo
     // magic, antes do despacho vanilla, então um pacote novo numa atualização do jogo não colide com eles.
     internal static class ModPacket
     {

@@ -10,8 +10,8 @@ using Steamworks.Data;
 
 namespace BoplMorePlayers.Patches
 {
-    // Porta de entrada de todos os pacotes recebidos. Roda antes do despacho vanilla por tamanho
-    // (ANALISE.md, 3.3); retornar false impede o método original de ver o pacote.
+    // Porta de entrada de todos os pacotes recebidos. Roda antes do despacho vanilla, que é
+    // pelo tamanho do pacote; retornar false impede o método original de ver o pacote.
     [HarmonyPatch(typeof(SteamSocket), nameof(SteamSocket.OnMessage))]
     internal static class SteamSocketReceivePatch
     {

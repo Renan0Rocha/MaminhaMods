@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 namespace BoplMorePlayers.Diagnostics
 {
     // Registra valores que ficam serializados em cenas e assets e, por isso, não aparecem no
-    // código decompilado (ANALISE.md, seção 9). Somente leitura: não altera nada no jogo.
+    // código decompilado. Somente leitura: não altera nada no jogo.
     internal static class RuntimeProbe
     {
         public static void OnSceneLoaded(Scene scene)
