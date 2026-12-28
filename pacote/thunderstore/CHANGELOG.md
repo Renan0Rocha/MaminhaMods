@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Five new lava maps: Volcano, Columns, Bridge, Crater and Archipelago.
+- The Bridge leans toward the side with more players and dips into the lava. The Crater floor sinks in turns. The Archipelago
+  islands never stop moving.
+- There is still one lava round per match, between the 2nd and the 10th. It now picks one of the 6 lava maps.
+
 ## 0.6.0
 
 - Lightning targets players who linger in the top quarter of the arena. Dodge after the aim locks or take cover.

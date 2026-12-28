@@ -1,5 +1,16 @@
 # O que mudou em cada versão
 
+## 0.7.0 (28/12/2026)
+
+Cinco mapas novos de lava, e em três deles as pedras se mexem.
+
+- Vulcão: degraus dos dois lados, um topo pequeno e uma câmara por dentro.
+- Colunas: pilares finos de alturas diferentes, com o do meio partido em dois.
+- Ponte: pende para o lado em que há mais gente e, de tempos em tempos, mergulha na lava.
+- Cratera: o chão afunda por partes. O meio e os lados se revezam.
+- Arquipélago: ilhas pequenas que nunca param.
+- Continua saindo uma rodada de lava por partida, entre a 2ª e a 10ª. Agora ela sorteia um dos 6 mapas.
+
 ## 0.6.0 (28/12/2026)
 
 Uma tempestade de raios força quem acampa no alto a voltar para a luta.

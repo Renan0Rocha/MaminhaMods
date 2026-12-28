@@ -9,8 +9,8 @@ Bopl Battle with up to **8 players**, online through Steam invites or on the sam
   a guest's hiccup only freezes that guest's screen.
 - **Room for everyone.** Spawn points for 8 on every map of the game, and lobby, score and draw screens that fit them.
 - **The group stays together** when someone closes the game after a match.
-- **A lava map**, with a geyser that bubbles for one second and then kills anyone above it. It shows up once per match, in a surprise
-  round between the 2nd and the 10th.
+- **Six lava maps**, with a geyser that bubbles for one second and then kills anyone above it. On three of them the rocks move: they
+  lean, slide or sink into the lava. One of the six shows up per match, in a surprise round between the 2nd and the 10th.
 
 - **Lightning storms.** Starting five seconds into the round, spending ten seconds in the top quarter of the arena attracts
   lightning. Dodge in the last second or drop below the danger zone for three seconds to reset. The first two strikes push
@@ -21,7 +21,7 @@ Made for Bopl Battle 2.5.1.
 ## How to play
 
 **Everyone in the lobby needs this mod, in the same version.** The bottom right corner of the main menu shows yours, for example
-`2.5.1 + BoplMorePlayers 0.6.0`.
+`2.5.1 + BoplMorePlayers 0.7.0`.
 
 - **Online:** start the game from the mod manager first, then invite your friends or accept an invite through Steam. If you accept an
   invite with the game closed, Steam opens it without mods.
@@ -31,7 +31,7 @@ Made for Bopl Battle 2.5.1.
 ## Good to know
 
 - Public matchmaking stays off, because the game blocks it when it finds mods.
-- Online matches, matches with more than 4 players, and rounds on the lava map don't save replays.
+- Online matches, matches with more than 4 players, and rounds on the lava maps don't save replays.
 - Don't combine it with other mods that change the number of players or teams. Maps from other mods haven't been tested.
 - With 5 or more players online, one of the games gathers everyone's inputs: at first, the host's. If that connection hiccups,
   everyone still freezes, and someone with a steadier connection takes over in the next round.
