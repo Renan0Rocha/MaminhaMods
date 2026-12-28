@@ -6,6 +6,8 @@ namespace BoplMorePlayers.Tests
     public class LavaTurnTests
     {
         private const int Lava = 124;
+        private const int Maps = 3;
+        private const int Levels = Lava + Maps;
 
         // Cada sorteio dá uma rodada diferente, da 2 à 10: a chance é igual para todas.
         [Fact]
@@ -27,6 +29,30 @@ namespace BoplMorePlayers.Tests
             Assert.Equal(Enumerable.Range(0, 125), levels.OrderBy(level => level));
         }
 
+        // Qualquer um dos mapas pode sair, e os outros não saem mais nesta partida.
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void OnlyTheDrawnLavaMapComes(int map)
+        {
+            List<int> levels = Play(Turn(pick: 4, map), 125);
+
+            Assert.Equal(Lava + map, Assert.Single(levels, level => level >= Lava));
+        }
+
+        // Quem assume a sala sorteou outro mapa, mas a lava já saiu.
+        [Fact]
+        public void WhoTakesOverTheRoom_DoesNotBringAnotherLavaMap()
+        {
+            var played = new bool[Levels];
+            var levels = new List<int>();
+            Play(Turn(pick: 0, map: 1), 5, played, levels);
+            Play(Turn(pick: 8, map: 2), 100, played, levels);
+
+            Assert.Equal(Lava + 1, Assert.Single(levels, level => level >= Lava));
+        }
+
         [Fact]
         public void IfTheGameDrawsTheLavaBeforeItsTurn_ItDoesNotComeAgain()
         {
@@ -43,7 +69,7 @@ namespace BoplMorePlayers.Tests
         [InlineData(3, 0, 5)]
         public void WhoTakesOverTheRoom_KeepsTheLavaToOnce(int hostPick, int guestPick, int expected)
         {
-            var played = new bool[125];
+            var played = new bool[Levels];
             var levels = new List<int>();
             Play(Turn(hostPick), 5, played, levels);
             Play(Turn(guestPick), 15, played, levels);
@@ -51,13 +77,19 @@ namespace BoplMorePlayers.Tests
             Assert.Equal(expected, RoundOfTheLava(levels));
         }
 
-        private static LavaTurn Turn(int pick)
+        private static LavaTurn Turn(int pick, int map = 0)
         {
-            return new LavaTurn((from, to) =>
-            {
-                Assert.Equal(9, to - from);
-                return from + pick;
-            });
+            // O primeiro sorteio é o da rodada, entre 9; o segundo, o do mapa.
+            var draws = new Queue<(int Size, int Pick)>(new[] { (9, pick), (Maps, map) });
+            return new LavaTurn(
+                (from, to) =>
+                {
+                    (int size, int drawn) = draws.Dequeue();
+                    Assert.Equal(size, to - from);
+                    return from + drawn;
+                },
+                Lava,
+                Maps);
         }
 
         // Falha se a lava não sair ou sair mais de uma vez.
@@ -70,7 +102,7 @@ namespace BoplMorePlayers.Tests
         private static List<int> Play(LavaTurn turn, int rounds, Func<int, int> favorite = null)
         {
             var levels = new List<int>();
-            Play(turn, rounds, new bool[125], levels, favorite);
+            Play(turn, rounds, new bool[Levels], levels, favorite);
             return levels;
         }
 
@@ -81,8 +113,9 @@ namespace BoplMorePlayers.Tests
             for (int i = 0; i < rounds; i++)
             {
                 int wanted = favorite?.Invoke(levels.Count + 1) ?? 0;
-                int next = levels.Count > 0 && turn.IsNext(played, Lava) ? Lava : !played[wanted] ? wanted : Array.IndexOf(played, false);
+                int next = levels.Count > 0 && turn.IsNext(played) ? turn.Level : !played[wanted] ? wanted : Array.IndexOf(played, false);
                 played[next] = true;
+                turn.Came(next, played);
                 levels.Add(next);
             }
         }

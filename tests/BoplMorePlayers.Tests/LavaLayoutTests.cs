@@ -7,65 +7,207 @@ namespace BoplMorePlayers.Tests
 {
     public class LavaLayoutTests
     {
-        private static readonly List<SpawnPlatform> Platforms = LavaLayout.Rocks
-            .Select(rock => new SpawnPlatform(rock.Position, new Vec2(rock.Angle), new Vec2(rock.HalfWidth, rock.HalfHeight), rock.Radius, false))
-            .ToList();
+        public static TheoryData<string> Names => new TheoryData<string>(LavaLayout.Maps.Select(map => map.Name));
+
+        public static TheoryData<string, int> NamesAndTeams(params int[] teams)
+        {
+            var data = new TheoryData<string, int>();
+            foreach (LavaMap map in LavaLayout.Maps)
+            {
+                foreach (int count in teams)
+                {
+                    data.Add(map.Name, count);
+                }
+            }
+
+            return data;
+        }
 
         [Fact]
-        public void Rocks_AreTheSameOnBothSides()
+        public void EachMapHasItsOwnName_AndTheNumberFitsInAByte()
         {
-            foreach (LavaRock rock in LavaLayout.Rocks)
+            Assert.Equal(LavaLayout.Maps.Length, LavaLayout.Maps.Select(map => map.Name).Distinct().Count());
+            Assert.InRange(124 + LavaLayout.Maps.Length, 125, 256);
+        }
+
+        [Theory]
+        [MemberData(nameof(Names))]
+        public void EachPlatformOfTheScene_HasItsRock(string name)
+        {
+            Assert.Equal(LavaLayout.ScenePlatforms.Length, Map(name).Rocks.Length);
+            Assert.Equal(8, Map(name).Spawns.Length);
+        }
+
+        [Theory]
+        [MemberData(nameof(Names))]
+        public void Rocks_AreTheSameOnBothSides(string name)
+        {
+            LavaRock[] rocks = Map(name).Rocks;
+            foreach (LavaRock rock in rocks)
             {
-                Assert.Contains(LavaLayout.Rocks, other =>
+                Assert.Contains(rocks, other =>
                     other.Position.x == -rock.Position.x && other.Position.y == rock.Position.y && other.Angle == -rock.Angle
                     && other.HalfWidth == rock.HalfWidth && other.HalfHeight == rock.HalfHeight && other.Radius == rock.Radius
                     && other.Mass == rock.Mass && other.MomentOfInertia == rock.MomentOfInertia && other.RotationSpeed == rock.RotationSpeed);
             }
         }
 
+        // Entre duas pedras cabe um jogador, e nenhuma é esconderijo do gêiser.
         [Theory]
-        [InlineData(2)]
-        [InlineData(4)]
-        [InlineData(5)]
-        [InlineData(6)]
-        [InlineData(8)]
-        public void Spawns_AreTheSameOnBothSides(int teams)
+        [MemberData(nameof(Names))]
+        public void Rocks_LeaveRoomToPass_AndTheGeyserReachesThemAll(string name)
         {
-            Vec2[] spawns = LavaLayout.Spawns.Take(teams).ToArray();
+            List<SpawnPlatform> platforms = Platforms(name);
+            float jetTop = -11.3f + (float)LavaGeyser.FullHeight;
+            for (int i = 0; i < platforms.Count; i++)
+            {
+                LavaRock rock = Map(name).Rocks[i];
+                Assert.True((float)(rock.Position.y + rock.HalfHeight + rock.Radius) + 3f < jetTop, $"A pedra {i} passa do gêiser.");
+                foreach (Vec2 point in Outline(rock))
+                {
+                    Assert.All(platforms.Where((_, j) => j != i), other => Assert.True((float)other.DistanceTo(point) > 2.5f, $"A pedra {i} está colada em outra."));
+                }
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(NamesAndTeams), new[] { 2, 4, 5, 6, 8 })]
+        public void Spawns_AreTheSameOnBothSides(string name, int teams)
+        {
+            Vec2[] spawns = Map(name).Spawns.Take(teams).ToArray();
 
             Assert.All(spawns, spawn => Assert.Contains(new Vec2(-spawn.x, spawn.y), spawns));
         }
 
         [Theory]
-        [InlineData(5)]
-        [InlineData(6)]
-        [InlineData(7)]
-        [InlineData(8)]
-        public void EachTeamHasItsOwnRock(int teams)
+        [MemberData(nameof(NamesAndTeams), new[] { 5, 6, 7, 8 })]
+        public void EachTeamHasItsOwnRock(string name, int teams)
         {
             // SpawnPlanner não pode trocar nenhum destes pontos por um inventado.
-            Vec2[] spawns = new SpawnPlanner(Platforms, LavaLayout.Spawns).Extend(teams);
+            List<SpawnPlatform> platforms = Platforms(name);
+            Vec2[] spawns = new SpawnPlanner(platforms, Map(name).Spawns).Extend(teams);
 
-            Assert.Equal(LavaLayout.Spawns.Take(teams), spawns);
-            Assert.Equal(teams, spawns.Select(spawn => LandingOf(spawn).Center).Distinct().Count());
+            Assert.Equal(Map(name).Spawns.Take(teams), spawns);
+            Assert.Equal(teams, spawns.Select(spawn => LandingOf(platforms, spawn).Center).Distinct().Count());
         }
 
-        [Fact]
-        public void Spawns_AreAShortDropFromFlatGround()
+        [Theory]
+        [MemberData(nameof(Names))]
+        public void Spawns_AreAShortDropFromFlatGround(string name)
         {
-            foreach (Vec2 spawn in LavaLayout.Spawns)
+            List<SpawnPlatform> platforms = Platforms(name);
+            foreach (Vec2 spawn in Map(name).Spawns)
             {
-                Assert.True(LandingOf(spawn).TryGetTop(spawn.x, out Vec2 top, out Fix normalY));
+                Assert.True(LandingOf(platforms, spawn).TryGetTop(spawn.x, out Vec2 top, out Fix normalY));
                 Assert.InRange((float)(spawn.y - top.y), 2.4f, 2.7f);
                 Assert.True((float)normalY > 0.98f, $"({spawn.x}, {spawn.y}) nasce sobre uma encosta.");
-                Assert.InRange((float)Platforms.Min(platform => (float)platform.DistanceTo(spawn)), 1.5f, 2.7f);
+                Assert.InRange((float)platforms.Min(platform => (float)platform.DistanceTo(spawn)), 1.5f, 2.7f);
+            }
+        }
+
+        // Cada pedra tem o próprio ritmo, então qualquer lugar de uma pode coincidir com qualquer lugar da outra.
+        [Theory]
+        [MemberData(nameof(Names))]
+        public void MovingRocks_NeverTouchAnother(string name)
+        {
+            LavaMap map = Map(name);
+            List<SpawnPlatform> platforms = Platforms(name);
+            foreach (LavaMotion motion in map.Motions)
+            {
+                foreach (Fix angle in motion.Leans ? new[] { -RockTilt.Most, Fix.Zero, RockTilt.Most } : new[] { Fix.Zero })
+                {
+                    Vec2[] outline = Outline(map.Rocks[motion.Rock], (float)angle).ToArray();
+                    for (int other = 0; other < platforms.Count; other++)
+                    {
+                        if (other == motion.Rock)
+                        {
+                            continue;
+                        }
+
+                        float nearest = (
+                            from mine in Offsets(map, motion.Rock)
+                            from theirs in Offsets(map, other)
+                            from point in outline
+                            select (float)platforms[other].DistanceTo(point + mine - theirs)).Min();
+                        Assert.True(nearest > 2.5f, $"A pedra {motion.Rock} chega a {nearest} da pedra {other}.");
+                    }
+                }
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Names))]
+        public void DivingRocks_GoAllTheWayUnder(string name)
+        {
+            foreach (LavaMotion motion in Map(name).Motions.Where(motion => motion.Dive != null))
+            {
+                Assert.All(Outline(Map(name).Rocks[motion.Rock]), point =>
+                    Assert.True((float)(point.y - motion.Dive.Deepest) < -12f, $"A pedra {motion.Rock} não afunda toda."));
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Names))]
+        public void MovingRocks_MoveTheSameOnBothSides(string name)
+        {
+            LavaMap map = Map(name);
+            foreach (LavaMotion motion in map.Motions)
+            {
+                Vec2 place = map.Rocks[motion.Rock].Position;
+                LavaMotion mirror = Assert.Single(map.Motions, other => map.Rocks[other.Rock].Position == new Vec2(-place.x, place.y));
+                Assert.Same(motion.Dive, mirror.Dive);
+                Assert.Equal(motion.Leans, mirror.Leans);
+                Assert.Equal(motion.Drift?.Ticks, mirror.Drift?.Ticks);
+                if (motion.Drift != null)
+                {
+                    Assert.Equal(new Vec2(-motion.Drift.Way.x, motion.Drift.Way.y), mirror.Drift.Way);
+                }
+            }
+        }
+
+        // O chão nunca some inteiro: quando o meio treme, os lados já voltaram, e o contrário também.
+        [Fact]
+        public void TheCraterFloor_AlwaysHasASafePart()
+        {
+            RockDive[] parts = Map("Cratera").Motions.Select(motion => new RockDive(motion.Dive)).ToArray();
+            for (int i = 0; i < 7200; i++)
+            {
+                Assert.All(parts, part => part.Step(false));
+                Assert.Contains(parts, part => part.Stage == DiveStage.Up);
+            }
+        }
+
+        private static LavaMap Map(string name) => LavaLayout.Maps.Single(map => map.Name == name);
+
+        private static List<SpawnPlatform> Platforms(string name) => Map(name).Rocks
+            .Select(rock => new SpawnPlatform(rock.Position, new Vec2(rock.Angle), new Vec2(rock.HalfWidth, rock.HalfHeight), rock.Radius, false))
+            .ToList();
+
+        // Por onde a pedra passa, a partir de onde nasce.
+        private static Vec2[] Offsets(LavaMap map, int rock)
+        {
+            LavaMotion motion = map.Motions.SingleOrDefault(motion => motion.Rock == rock);
+            Vec2 way = motion?.Drift?.Way ?? new Vec2(Fix.Zero, -(motion?.Dive?.Deepest ?? Fix.Zero));
+            return way == Vec2.zero ? new[] { way } : Enumerable.Range(0, 9).Select(step => way * ((Fix)(long)step / (Fix)8L)).ToArray();
+        }
+
+        // Pontos da borda da pedra, em volta de cada canto.
+        private static IEnumerable<Vec2> Outline(LavaRock rock, double lean = 0)
+        {
+            for (int i = 0; i < 32; i++)
+            {
+                double angle = (i + 0.5) * Math.PI / 16;
+                double x = Math.Sign(Math.Cos(angle)) * (float)rock.HalfWidth + Math.Cos(angle) * (float)rock.Radius;
+                double y = Math.Sign(Math.Sin(angle)) * (float)rock.HalfHeight + Math.Sin(angle) * (float)rock.Radius;
+                double turn = (float)rock.Angle + lean;
+                yield return rock.Position + new Vec2((Fix)(x * Math.Cos(turn) - y * Math.Sin(turn)), (Fix)(x * Math.Sin(turn) + y * Math.Cos(turn)));
             }
         }
 
         // A plataforma mais alta na vertical abaixo do ponto.
-        private static SpawnPlatform LandingOf(Vec2 spawn)
+        private static SpawnPlatform LandingOf(List<SpawnPlatform> platforms, Vec2 spawn)
         {
-            return Platforms
+            return platforms
                 .Where(platform => platform.TryGetTop(spawn.x, out Vec2 top, out _) && top.y <= spawn.y)
                 .OrderByDescending(platform => platform.TryGetTop(spawn.x, out Vec2 top, out _) ? (float)top.y : float.MinValue)
                 .First();

@@ -8,15 +8,15 @@ using UnityEngine;
 
 namespace BoplMorePlayers.Patches
 {
-    // Uma vaga a mais no sorteio das fases, e a vez da lava nesta partida. Só o PC do dono da sala sorteia, mas os dois existem em todos:
-    // cada um marca as fases que já saíram, e outra pessoa pode assumir a sala no meio.
+    // Uma vaga a mais no sorteio das fases para cada mapa de lava, e a vez da lava nesta partida. Só o PC do dono da sala sorteia, mas os
+    // dois existem em todos: cada um marca as fases que já saíram, e outra pessoa pode assumir a sala no meio.
     [HarmonyPatch(typeof(GameSession), nameof(GameSession.Init))]
     internal static class LevelDrawPatch
     {
         private static void Postfix()
         {
-            GameSession.playedLevelsBag = new bool[LavaLevel.Number + 1];
-            LavaLevel.Turn = new LavaTurn(UnityEngine.Random.Range);
+            GameSession.playedLevelsBag = new bool[LavaLevel.Count];
+            LavaLevel.Turn = new LavaTurn(UnityEngine.Random.Range, LavaLevel.First, LavaLayout.Maps.Length);
         }
     }
 
@@ -26,12 +26,21 @@ namespace BoplMorePlayers.Patches
     {
         private static void Postfix(ref int __result)
         {
-            if (LavaLevel.Turn.IsNext(GameSession.playedLevelsBag, LavaLevel.Number))
+            if (LavaLevel.Turn.IsNext(GameSession.playedLevelsBag))
             {
-                GameSession.currentLevel = (byte)LavaLevel.Number;
-                __result = LavaLevel.Number;
+                GameSession.currentLevel = (byte)LavaLevel.Turn.Level;
+                __result = LavaLevel.Turn.Level;
             }
+
+            LavaLevel.Turn.Came(__result, GameSession.playedLevelsBag);
         }
+    }
+
+    // Os convidados recebem a fase já sorteada. Marcam a lava também, porque um deles pode assumir a sala.
+    [HarmonyPatch(typeof(GameSession), nameof(GameSession.SetCurrentLevel))]
+    internal static class LavaCamePatch
+    {
+        private static void Postfix(byte nextLevel) => LavaLevel.Turn?.Came(nextLevel, GameSession.playedLevelsBag);
     }
 
     // A fase do mod não tem cena própria: LoadNextLevelScene passa a perguntar ao mod qual abrir.
