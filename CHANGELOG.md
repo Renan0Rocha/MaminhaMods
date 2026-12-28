@@ -1,5 +1,16 @@
 # O que mudou em cada versão
 
+## 0.8.0 (28/12/2026)
+
+Vinte mapas novos de lava, cada um com uma surpresa diferente.
+
+- O chão reage a você: Gangorras, Balança, Casca fina e Catapultas.
+- As pedras afundam: Onda, Baleia, Contagem final e Dança das cadeiras.
+- As pedras andam, giram ou mudam de tamanho: Órgão, Deriva, Prensa, Rodas-gigantes, Pulmões, Esteiras e Hélice.
+- O perigo é outro: a lava sobe na Maré, cai do alto na Cortina de fogo, nas Cachoeiras e na Chuva de brasa, e o vapor das Chaminés
+  joga você para o alto.
+- Continua saindo uma rodada de lava por partida, entre a 2ª e a 10ª. Agora ela sorteia um dos 26 mapas.
+
 ## 0.7.0 (28/12/2026)
 
 Cinco mapas novos de lava, e em três deles as pedras se mexem.
