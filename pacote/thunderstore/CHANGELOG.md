@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Twenty new lava maps, each with its own twist: rocks that sink, spin, swell, crack or launch you, a rising lava tide, lavafalls,
+  ember rain and steam vents.
+- There is still one lava round per match, between the 2nd and the 10th. It now picks one of the 26 lava maps.
+
 ## 0.7.0
 
 - Five new lava maps: Volcano, Columns, Bridge, Crater and Archipelago.

@@ -3,7 +3,7 @@
 Bopl Battle com até **8 pessoas**, online ou no mesmo PC. O jogo original para em 4.
 
 *English: BepInEx mod for Bopl Battle 2.5.1 that raises the player limit from 4 to 8, both online (Steam invites) and on the
-same PC, and adds 6 lava maps. Close the game, download the ZIP below and double-click `Instalar` inside it. Everyone in the room
+same PC, and adds 26 lava maps. Close the game, download the ZIP below and double-click `Instalar` inside it. Everyone in the room
 needs the mod, in the same version; new versions show up as a button in the main menu.*
 
 ![Oito pessoas em uma partida](docs/partida.jpg)
@@ -28,8 +28,8 @@ em versões diferentes não entra na mesma sala. O que mudou em cada uma está n
 - Com 5 ou mais pessoas online, um engasgo na internet de um convidado trava só a tela dele, e não a de todos.
 - Lugares de nascer para 8 em todos os mapas, e telas de sala, placar e empate adaptadas.
 - Quem fecha o jogo depois de uma partida não desfaz mais o grupo.
-- Seis mapas de lava, com um gêiser que avisa 1 segundo antes e mata quem estiver em cima: Ilhas, Vulcão, Colunas, Ponte, Cratera e
-  Arquipélago. Nos três últimos, as pedras se mexem. Um deles sai em cada partida, em uma rodada surpresa entre a 2ª e a 10ª.
+- 26 mapas de lava. Na maioria, um gêiser avisa 1 segundo antes e mata quem estiver em cima. Em muitos, as pedras afundam, andam,
+  giram ou racham, e em alguns a lava sobe ou cai do alto. Um deles sai em cada partida, em uma rodada surpresa entre a 2ª e a 10ª.
 
 ## Tempestade
 
