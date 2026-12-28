@@ -21,14 +21,16 @@ namespace BoplMorePlayers.Maps
 
         private static Task<Pictures> drawing;
 
-        // As pedras de cada mapa, na ordem de LavaLayout.Maps. Só vão para a placa de vídeo quando o mapa abre pela primeira vez.
-        private static Picture[][] rockPictures;
-        private static Sprite[][] rocks;
+        // As pedras de um mapa só, o último que saiu: as de todos juntas tomariam memória demais.
+        private static LavaMap rockMap;
+        private static Task<(Picture[] Pictures, long Milliseconds)> rockDrawing;
+        private static Sprite[] rocks;
         private static Sprite sky;
         private static Sprite shore;
         private static Texture2D molten;
         private static Texture2D crust;
         private static Texture2D spark;
+        private static Texture2D puff;
         private static GeyserLook.Parts geyser;
 
         // Desenha tudo uma vez só, fora da thread do jogo, assim que ele abre: até a fase sair no sorteio, está pronto. No começo da
@@ -38,10 +40,30 @@ namespace BoplMorePlayers.Maps
             drawing = Task.Run(() => new Pictures());
         }
 
+        // Desenha as pedras do mapa, também fora da thread do jogo. Chamado assim que se sabe que ele é a próxima fase.
+        public static void PrepareRocks(LavaMap map)
+        {
+            if (rockMap == map)
+            {
+                return;
+            }
+
+            rockMap = map;
+            rockDrawing = Task.Run(() =>
+            {
+                var watch = Stopwatch.StartNew();
+                return (DrawRocks(map), watch.ElapsedMilliseconds);
+            });
+        }
+
+        internal static Picture[] DrawRocks(LavaMap map) => map.Rocks
+            .Select((rock, i) => RockArt.Draw((float)map.WidestOf(i), (float)rock.HalfHeight, (float)rock.Radius, RockDetail, 11 + i))
+            .ToArray();
+
         public static void Apply(GameSessionHandler session)
         {
             var watch = Stopwatch.StartNew();
-            if (rocks == null)
+            if (sky == null)
             {
                 Pictures pictures = drawing.GetAwaiter().GetResult();
                 Plugin.Log.LogInfo($"Desenhos do mapa de lava feitos em {pictures.Milliseconds} ms.");
@@ -51,27 +73,56 @@ namespace BoplMorePlayers.Maps
                 drawing = null;
             }
 
-            int map = Array.IndexOf(LavaLayout.Maps, LavaLevel.Map);
-            if (rocks[map] == null)
-            {
-                rocks[map] = rockPictures[map].Select(picture => ToSprite(picture, RockDetail)).ToArray();
-                rockPictures[map] = null;
-            }
+            LavaMap map = LavaLevel.Map;
+            PrepareRocks(map);
+            LoadRocks(map);
 
             long waited = watch.ElapsedMilliseconds;
             StickyRoundedRectangle[] grounds = session.Level.transform.root.GetComponentsInChildren<StickyRoundedRectangle>();
+            LavaMover[] movers = session.Level.transform.root.GetComponentsInChildren<LavaMover>();
             for (int i = 0; i < grounds.Length; i++)
             {
-                Dress(grounds[i], rocks[map][i]);
+                Dress(grounds[i], rocks[i]);
+            }
+
+            // Estas mudam de largura (LavaSigns): as pontas ficam como são e o meio estica.
+            foreach (LavaMover mover in movers.Where(mover => mover.Swell != null))
+            {
+                Transform rock = mover.Rock.transform;
+                Vector3 scale = rock.localScale;
+                rock.GetComponent<SpriteRenderer>().drawMode = SpriteDrawMode.Sliced;
+
+                // Ao trocar o modo, a Unity estica o objeto para o desenho caber no tamanho guardado na cena.
+                rock.localScale = scale;
             }
 
             Material material = PaintSky();
             PourLava(material);
             Transform background = Find<Transform>("BG");
-            LavaShore.Create(background, grounds, LavaLevel.Map.Rocks, shore);
+            LavaShore.Create(background, grounds, map.Rocks, movers, shore);
             LavaSparks.Create(background, material, spark);
             GeyserLook.Create(background, session, material, geyser);
-            Plugin.Log.LogInfo($"Mapa de lava {LavaLevel.Map.Name} aberto em {watch.ElapsedMilliseconds} ms, {waited} ms deles com os desenhos.");
+            ShowHazards(background, session.Level.transform.root, grounds, material);
+            Plugin.Log.LogInfo($"Mapa de lava {map.Name} aberto em {watch.ElapsedMilliseconds} ms, {waited} ms deles com os desenhos.");
+        }
+
+        private static void ShowHazards(Transform background, Transform level, StickyRoundedRectangle[] grounds, Material material)
+        {
+            LavaSigns.Create(background, level, grounds, LavaLevel.Map, material, geyser.Drop);
+            if (level.GetComponentInChildren<LavaTide>() is LavaTide tide)
+            {
+                LavaTideLook.Create(background, tide, grounds[0].GetComponent<SpriteRenderer>(), material, molten, crust);
+            }
+
+            if (level.GetComponentInChildren<LavaVents>() is LavaVents vents)
+            {
+                LavaVentsLook.Create(background, vents, material, puff);
+            }
+
+            if (level.GetComponentInChildren<LavaFalls>() is LavaFalls falls)
+            {
+                LavaFallsLook.Create(background, falls, material, geyser);
+            }
         }
 
         // Troca só o desenho. O material fica, porque é ele que mostra a gosma e é a ele que a plataforma volta depois de tremer.
@@ -148,6 +199,29 @@ namespace BoplMorePlayers.Maps
             return node != null && node.TryGetComponent(out T part) ? part : throw new InvalidOperationException($"A cena não tem {path}.");
         }
 
+        private static void LoadRocks(LavaMap map)
+        {
+            if (rockDrawing == null)
+            {
+                return;
+            }
+
+            (Picture[] pictures, long milliseconds) = rockDrawing.GetAwaiter().GetResult();
+            rockDrawing = null;
+            Plugin.Log.LogInfo($"Pedras de {map.Name} desenhadas em {milliseconds} ms.");
+            foreach (Sprite old in rocks ?? new Sprite[0])
+            {
+                UnityEngine.Object.Destroy(old.texture);
+                UnityEngine.Object.Destroy(old);
+            }
+
+            rocks = pictures.Select((picture, i) =>
+            {
+                bool swells = map.Motions.Any(motion => motion.Rock == i && motion.Swell != null);
+                return ToSprite(picture, RockDetail, swells ? ((float)map.Rocks[i].Radius + RockArt.Margin) * RockDetail : 0f);
+            }).ToArray();
+        }
+
         private static void LoadPictures(Pictures pictures)
         {
             sky = ToSprite(pictures.Sky, SkyDetail);
@@ -155,6 +229,7 @@ namespace BoplMorePlayers.Maps
             molten = ToTexture(pictures.Molten, true);
             crust = ToTexture(pictures.Crust, true);
             spark = ToTexture(pictures.Spark, false);
+            puff = ToTexture(pictures.Puff, false);
             geyser = new GeyserLook.Parts
             {
                 Flow = ToTexture(pictures.GeyserFlow, true),
@@ -167,8 +242,6 @@ namespace BoplMorePlayers.Maps
                 Beam = ToSprite(pictures.GeyserBeam, pictures.GeyserBeam.Width),
                 Glow = ToSprite(pictures.GeyserGlow, pictures.GeyserGlow.Width),
             };
-            rockPictures = pictures.Rocks;
-            rocks = new Sprite[rockPictures.Length][];
         }
 
         // As pontas são a parte que não se repete quando o desenho é esticado para os lados.
@@ -198,12 +271,12 @@ namespace BoplMorePlayers.Maps
 
         private sealed class Pictures
         {
-            public readonly Picture[][] Rocks;
             public readonly Picture Sky;
             public readonly Picture Molten;
             public readonly Picture Crust;
             public readonly Picture Shore;
             public readonly Picture Spark;
+            public readonly Picture Puff;
             public readonly Picture GeyserFlow;
             public readonly Picture GeyserCore;
             public readonly Picture GeyserDrop;
@@ -215,16 +288,12 @@ namespace BoplMorePlayers.Maps
             public Pictures()
             {
                 var watch = Stopwatch.StartNew();
-                Rocks = LavaLayout.Maps
-                    .Select(map => map.Rocks
-                        .Select((rock, i) => RockArt.Draw((float)rock.HalfWidth, (float)rock.HalfHeight, (float)rock.Radius, RockDetail, 11 + i))
-                        .ToArray())
-                    .ToArray();
                 Sky = SkyArt.Draw(SkyDetail, 5);
                 Molten = LavaArt.DrawMolten(3);
                 Crust = LavaArt.DrawCrust(4);
                 Shore = LavaArt.DrawShore(6);
                 Spark = LavaArt.DrawSpark();
+                Puff = LavaArt.DrawPuff();
                 GeyserFlow = GeyserArt.DrawFlow(21);
                 GeyserCore = GeyserArt.DrawCore(22);
                 GeyserDrop = GeyserArt.DrawDrop();

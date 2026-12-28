@@ -108,5 +108,18 @@ namespace BoplMorePlayers.Maps
                 return new Paint(1f, 1f, 1f, light);
             });
         }
+
+        // Um tufo de vapor: macio até a beira, sem o miolo aceso da fagulha.
+        public static Picture DrawPuff()
+        {
+            const int PuffSize = 64;
+            return Picture.Draw(PuffSize, PuffSize, (column, row) =>
+            {
+                float dx = column * 2f / PuffSize - 1f;
+                float dy = row * 2f / PuffSize - 1f;
+                float light = Curve.Step(1f, 0.1f, (float)Math.Sqrt(dx * dx + dy * dy));
+                return new Paint(1f, 1f, 1f, light);
+            });
+        }
     }
 }

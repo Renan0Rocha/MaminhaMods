@@ -99,7 +99,7 @@ namespace BoplLocalMultiplayer
 
         private IEnumerator PlayRound(int round)
         {
-            Expect(TestSettings.Levels.Length == 0 || GameSession.CurrentLevel() == TestSettings.Levels[0],
+            Expect(TestSettings.Levels.Length == 0 || GameSession.CurrentLevel() == HandMatch.LevelNow,
                 $"rodada {round} em {SceneManager.GetActiveScene().name}, nível {GameSession.CurrentLevel()}");
             person = PlayerHandler.Get().PlayerList().Single(player => !HandMatch.IsRobot(player));
             brain = new RockBot(person, TestSettings.Seed * 31 + round);

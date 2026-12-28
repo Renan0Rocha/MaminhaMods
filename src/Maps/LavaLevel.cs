@@ -9,8 +9,8 @@ namespace BoplMorePlayers.Maps
     // eles abrem a cena de uma fase do jogo e, antes de a partida ler as plataformas, mudam o lugar, o tamanho e o peso de cada uma.
     //
     // Cair na lava mata sem nenhuma regra nova: ela fica exatamente onde era a água. As novidades são o gêiser
-    // (LavaGeyser) e as pedras que se mexem (LavaMover). Aqui só há o que entra na simulação; a aparência fica em LavaLook, que não pode
-    // mudar nada daqui.
+    // (LavaGeyser), os perigos de cada mapa (LavaHazards) e as pedras que se mexem (LavaMover). Aqui só há o que entra na simulação; a
+    // aparência fica em LavaLook, que não pode mudar nada daqui.
     public static class LavaLevel
     {
         private const int FirstLevelScene = 6;
@@ -39,6 +39,7 @@ namespace BoplMorePlayers.Maps
         // Chamado quando qualquer fase abre.
         internal static bool Open()
         {
+            LavaWater.Raise(Fix.Zero);
             Map = IsCurrent ? LavaLayout.Maps[GameSession.CurrentLevel() - First] : null;
             return Map != null;
         }
@@ -66,10 +67,10 @@ namespace BoplMorePlayers.Maps
             }
 
             session.teamSpawns = (Vec2[])Map.Spawns.Clone();
-            LavaGeyser.Create(session.Level.transform.root);
+            LavaHazards.Create(session.Level.transform.root, Map, grounds);
             foreach (LavaMotion motion in Map.Motions)
             {
-                LavaMover.Create(session.Level.transform.root, grounds[motion.Rock], motion);
+                LavaMover.Create(session.Level.transform.root, grounds[motion.Rock], Map.Rocks[motion.Rock], motion);
             }
         }
 
