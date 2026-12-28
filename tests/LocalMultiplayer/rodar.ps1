@@ -59,6 +59,8 @@ param(
     [int]$Vence = -1,
     [int]$MorteSubita = 0,
     [switch]$Parados,
+    [switch]$Tempestade,
+    [switch]$Camper,
     [switch]$ExpulsaUltimo,
     [int]$Semente = 0,
     [switch]$TrocaHabilidade,
@@ -224,6 +226,8 @@ function Start-Copia([int]$i, [switch]$DeVolta, [switch]$Reaberta) {
 
     $variaveis = @{
         BMPH_INDEX = $i; BMPH_COUNT = $Copias; BMPH_PORT = $Porta; BMPH_MODE = $Modo; BMPH_OUT = $Pasta
+        BMPH_STORM = [int][bool]$Tempestade
+        BMPH_CAMPER = [int][bool]$Camper
         BMPH_ROUNDS = $Rodadas; BMPH_LEVELS = $Niveis; BMPH_DRAW_LEVELS = [int][bool]$Sorteio; BMPH_TEAMS = $Times; BMPH_ABILITIES = $Habilidades; BMPH_PLAYERS = $Jogadores
         BMPH_LATENCY = $Latencia; BMPH_JITTER = $Variacao; BMPH_LOSS = $Perda.ToString([Globalization.CultureInfo]::InvariantCulture); BMPH_LATENCIES = $Latencias; BMPH_JITTERS = $Variacoes; BMPH_HICCUP = $Engasgo; BMPH_OUTAGE = $Queda; BMPH_SLOW = $PCLento; BMPH_MEASURE = [int][bool]$Medir; BMPH_LOBBY_DELAY = $AtrasoDaSala; BMPH_LATE_NOTICE = $AvisoAtrasado
         BMPH_QUIT_INDEX = $SaiCopia; BMPH_QUIT_ROUND = $SaiRodada; BMPH_QUIT_MENU = [int][bool]$SaiPeloMenu; BMPH_LEAVE_AFTER = $SaiAos; BMPH_CRASH_INDEX = $CaiCopia; BMPH_LEAVE_ROOM = $SaiDaSala; BMPH_LEAVER_BACK = [int][bool]$Volta; BMPH_RETURNING = [int][bool]$DeVolta; BMPH_DRAW_ROUND = $Empate; BMPH_ROUND_SECONDS = $Duracao; BMPH_WINNING_TEAM = $Vence; BMPH_SUDDEN_DEATH = $MorteSubita; BMPH_IDLE = [int][bool]$Parados; BMPH_KICK_LAST = [int][bool]$ExpulsaUltimo; BMPH_SEED = $Semente; BMPH_SWAP = [int][bool]$TrocaHabilidade; BMPH_MATCHES = $Partidas; BMPH_OUTSIDER = $CopiaSemMod; BMPH_TEAM_MOVES = $SetasDeTime; BMPH_LATE = $AtrasoUltimo; BMPH_LATE_MEMBERS = $MembrosAtrasados; BMPH_LOBBY_WAIT = $EsperaNaSala; BMPH_GAMEPAD_EVERY = $ControleACada

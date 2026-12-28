@@ -1,5 +1,13 @@
 # O que mudou em cada versão
 
+## 0.6.0 (28/12/2026)
+
+Uma tempestade de raios força quem acampa no alto a voltar para a luta.
+
+- A nuvem avisa antes da descarga. A mira para de seguir o jogador no último segundo.
+- Os dois primeiros raios empurram, o terceiro em diante mata. Plataformas protegem quem está embaixo e racham com os impactos.
+- Depois de um minuto de rodada, o intervalo entre descargas cai de 5 para 2 segundos.
+
 ## 0.5.0 (28/12/2026)
 
 Um mapa novo, de lava, com um gêiser que mata quem estiver em cima.
