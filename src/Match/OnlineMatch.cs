@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using BoplMorePlayers.Central;
-using BoplMorePlayers.Diagnostics;
 using BoplMorePlayers.Network;
 using BoplMorePlayers.Room;
 using Steamworks;
@@ -42,8 +41,10 @@ namespace BoplMorePlayers.Match
             setup.SeqNum = steamManager.nextStartGameSeq++;
             setup.NrOfPlayers = (byte)playerCount;
             setup.NrOfAbilities = (byte)Settings.Get().NumberOfAbilities;
-            setup.CurrentLevel = GameSession.CurrentLevel();
             setup.Seed = (uint)Environment.TickCount;
+
+            // Toda partida abre na primeira fase. GameSession ainda guarda a que sairia a seguir na partida anterior.
+            setup.CurrentLevel = 0;
 
             setup.Players.Add(new PlayerSetup
             {
@@ -102,6 +103,14 @@ namespace BoplMorePlayers.Match
             setup.HubPlayerId = ChooseHub(setup);
             setup.Seed = (uint)Environment.TickCount;
             setup.NrOfPlayers = (byte)(steamManager.connectedPlayers.Count + 1);
+
+            // Quem sorteia a próxima fase é o dono da sala, assim que a rodada acaba. Quem virou dono depois disso ainda não sorteou, e a
+            // fase que acabou de sair se repetiria.
+            if (GameSessionHandler.GameIsPaused && GameSession.CurrentLevel() == setup.CurrentLevel)
+            {
+                GameSession.RandomBagLevel();
+            }
+
             setup.CurrentLevel = GameSession.CurrentLevel();
 
             int numberOfAbilities = Settings.Get().NumberOfAbilities;
@@ -262,15 +271,14 @@ namespace BoplMorePlayers.Match
         // SteamSocket.OnMessage, case 105
         private static void OnStartRequestReceived(SteamId sender, PacketReader payload)
         {
-            if (!SteamManager.instance.currentLobby.IsOwnedBy(sender))
-            {
-                LogOnce.Warning($"startRequestNotOwner:{sender.Value}",
-                    $"StartRequest ignorado: {Peers.Describe(sender)} não é o dono do lobby (repetições omitidas).");
-                return;
-            }
-
-            // O nível só vale entre rodadas: uma partida nova começa sempre no Level1, como no original.
+            // Lido já: se a ordem tiver de esperar, a próxima mensagem ocupa a memória desta.
             MatchSetup setup = MatchSetup.Read(payload);
+            string what = GameSession.inMenus ? "começar a partida" : "começar a próxima rodada";
+            OwnerOrders.Receive(sender, what, () => Follow(sender, setup));
+        }
+
+        private static void Follow(SteamId sender, MatchSetup setup)
+        {
             string moment = GameSession.inMenus ? "começo da partida" : $"próximo nível {setup.CurrentLevel}";
             Plugin.Log.LogInfo($"StartRequest recebido de {Peers.Describe(sender)} ({moment}): {Describe(setup)}");
 

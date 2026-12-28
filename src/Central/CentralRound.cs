@@ -30,7 +30,7 @@ namespace BoplMorePlayers.Central
 
         // No começo da rodada, o central espera todos carregarem o mapa; ao assumir o lugar de outro, espera saber até que quadro
         // cada um chegou. Passado o prazo, segue sem quem falta.
-        private const double StartPatience = 20.0;
+        public const double StartPatience = 20.0;
         private const double TakeoverPatience = 3.0;
 
         // Quando o central emudece, este jogador pergunta aos outros. Se eles respondem que também não o ouvem, outro assume; se
@@ -65,6 +65,7 @@ namespace BoplMorePlayers.Central
             public bool Follows;
             public int FramesReceived;
             public int Delay;
+            public int Hub;
             public double HubSilence;
             public double HeardAt = double.NegativeInfinity;
             public double SentAt = double.NegativeInfinity;
@@ -263,7 +264,7 @@ namespace BoplMorePlayers.Central
                 return;
             }
 
-            int hub = reader.ReadByte();
+            peer.Hub = reader.ReadByte();
             bool usesKeyboard = reader.ReadByte() != 0;
             int framesReceived = (int)reader.ReadUInt32();
             peer.HubSilence = reader.ReadByte() * 0.1;
@@ -286,7 +287,7 @@ namespace BoplMorePlayers.Central
                 return;
             }
 
-            if (hub != LocalId)
+            if (peer.Hub != LocalId)
             {
                 return;
             }
@@ -479,7 +480,7 @@ namespace BoplMorePlayers.Central
                     continue;
                 }
 
-                if (peer.HubSilence < OthersLostHubFor)
+                if (peer.HubSilence < OthersLostHubFor && !HasReplacedHub(peer))
                 {
                     return false;
                 }
@@ -489,6 +490,10 @@ namespace BoplMorePlayers.Central
 
             return someoneAnswered;
         }
+
+        // Quem já trocou o central conta o silêncio do novo, que acabou de assumir. Se o central dele é um que este jogador já trocou, é o
+        // contrário: ele continua ouvindo o antigo.
+        private bool HasReplacedHub(Peer peer) => peer.Hub != HubId && (peer.Hub == LocalId || peers.ContainsKey(peer.Hub));
 
         private void Send(double now)
         {

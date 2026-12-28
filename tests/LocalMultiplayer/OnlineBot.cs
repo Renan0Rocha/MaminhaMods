@@ -231,7 +231,8 @@ namespace BoplLocalMultiplayer
                 return;
             }
 
-            if (TestSettings.Index == TestSettings.LeaveRoomIndex && !TestSettings.IsReturning && lobbyVisits == 2 && sinceScene > 3f)
+            if (TestSettings.Index == TestSettings.LeaveRoomIndex && !TestSettings.IsReturning && lobbyVisits == 2
+                && sinceScene > TestSettings.LeaveRoomAfterSeconds)
             {
                 Finish("saiu da sala entre as partidas, de propósito");
                 return;
@@ -476,6 +477,10 @@ namespace BoplLocalMultiplayer
                 spawnsLogged = true;
                 LogSpawns(session);
                 LogAbilities();
+                if (TestSettings.DrawsLevels)
+                {
+                    LeaveInTheBag(TestSettings.Levels);
+                }
             }
 
             if (!matchCaptured && sinceScene > 4f)
@@ -498,7 +503,8 @@ namespace BoplLocalMultiplayer
                 Wire.StartOutage(TestSettings.OutageSeconds);
             }
 
-            if (TestSettings.Index == TestSettings.QuitIndex && !TestSettings.IsReturning && Round >= TestSettings.QuitRound && sinceScene > 5f)
+            if (TestSettings.Index == TestSettings.QuitIndex && !TestSettings.IsReturning && Round >= TestSettings.QuitRound
+                && sinceScene > TestSettings.QuitAfterSeconds)
             {
                 if (TestSettings.QuitThroughMenu)
                 {
@@ -547,12 +553,21 @@ namespace BoplLocalMultiplayer
                     return;
                 }
 
-                if (TestSettings.Levels.Length > 0)
+                if (TestSettings.DrawsLevels)
                 {
-                    GameSession.SetCurrentLevel((byte)TestSettings.Levels[(Round - 1) % TestSettings.Levels.Length]);
+                    HarnessPlugin.Log.LogInfo($"[rodada {Round}] o jogo sorteou a fase {GameSession.CurrentLevel()}, entre {GameSession.playedLevelsBag.Length}.");
                 }
 
                 stats.OnClick_NextLevel();
+            }
+        }
+
+        // Como se todas as outras fases já tivessem saído. Se a que está aberta for a última, o jogo enche a sacola e volta ao Level1.
+        private static void LeaveInTheBag(int[] levels)
+        {
+            for (int i = 0; i < GameSession.playedLevelsBag.Length; i++)
+            {
+                GameSession.playedLevelsBag[i] = !levels.Contains(i);
             }
         }
 
@@ -601,7 +616,7 @@ namespace BoplLocalMultiplayer
 
         private static void LogSpawns(GameSessionHandler session)
         {
-            var text = new StringBuilder($"[rodada {Round}] {SceneManager.GetActiveScene().name} nascimentos:");
+            var text = new StringBuilder($"[rodada {Round}] fase {GameSession.CurrentLevel()} ({SceneManager.GetActiveScene().name}) nascimentos:");
             List<Player> players = PlayerHandler.Get().PlayerList();
             for (int i = 0; i < session.slimeControllers.Length && i < players.Count; i++)
             {
@@ -617,12 +632,30 @@ namespace BoplLocalMultiplayer
             IEnumerable<string> scores = PlayerHandler.Get().PlayerList()
                 .Select(player => $"P{player.Id}={player.GamesWon}v/{player.Kills}k/{player.CauseOfDeath}{(player.WonThisRound ? "*" : "")}");
             HarnessPlugin.Log.LogInfo($"[rodada {Round}] {SceneManager.GetActiveScene().name} placar: {string.Join(" ", scores)}");
+            GeyserWatch.LogRound(Round);
         }
 
         private void Finish(string reason)
         {
             finished = true;
             HarnessPlugin.Quit(reason);
+        }
+    }
+
+    // As fases de Levels, em ordem, saem pelo sorteio do jogo, por onde também passa quem vira dono da sala no placar. Por último: o mod
+    // mexe no sorteio, para dar a vez ao mapa de lava.
+    [HarmonyPatch(typeof(GameSession), nameof(GameSession.RandomBagLevel))]
+    internal static class ForcedLevelPatch
+    {
+        [HarmonyPriority(Priority.Last)]
+        private static void Postfix(ref int __result)
+        {
+            // As partidas locais de antes e de depois escolhem a própria fase (LocalMatch).
+            if (GameLobby.isOnlineGame)
+            {
+                __result = TestSettings.Levels[(OnlineBot.Round - 1) % TestSettings.Levels.Length];
+                GameSession.currentLevel = (byte)__result;
+            }
         }
     }
 

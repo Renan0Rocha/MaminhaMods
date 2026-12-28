@@ -3,8 +3,8 @@
 Bopl Battle com até **8 pessoas**, online ou no mesmo PC. O jogo original para em 4.
 
 *English: BepInEx mod for Bopl Battle 2.5.1 that raises the player limit from 4 to 8, both online (Steam invites) and on the
-same PC. Close the game, download the ZIP below and double-click `Instalar` inside it. Everyone in the room needs the mod, in the
-same version; new versions show up as a button in the main menu.*
+same PC, and adds a lava map. Close the game, download the ZIP below and double-click `Instalar` inside it. Everyone in the room
+needs the mod, in the same version; new versions show up as a button in the main menu.*
 
 ![Oito pessoas em uma partida](docs/partida.jpg)
 
@@ -28,8 +28,11 @@ em versões diferentes não entra na mesma sala. O que mudou em cada uma está n
 - Com 5 ou mais pessoas online, um engasgo na internet de um convidado trava só a tela dele, e não a de todos.
 - Lugares de nascer para 8 em todos os mapas, e telas de sala, placar e empate adaptadas.
 - Quem fecha o jogo depois de uma partida não desfaz mais o grupo.
+- Um mapa novo, de lava, com um gêiser que avisa 1 segundo antes e mata quem estiver em cima. Ele sai uma vez em cada partida, em
+  uma rodada surpresa entre a 2ª e a 10ª.
 
-Com 4 pessoas ou menos, a partida funciona como no original. Se algo não der certo, veja o [AJUDA.md](AJUDA.md).
+Com 4 pessoas ou menos, fora o mapa de lava, a partida funciona como no original. Se algo não der certo, veja o
+[AJUDA.md](AJUDA.md).
 
 ## Para quem programa
 
@@ -47,6 +50,9 @@ de verdade precisa estar fechado:
 dotnet build tests\LocalMultiplayer -c Release
 .\tests\LocalMultiplayer\rodar.ps1 -Copias 5 -Pasta C:\Temp\bopl-teste
 ```
+
+Para jogar você mesmo contra 7 robôs, no mapa de lava, compile os dois e dê dois cliques em `tests\LocalMultiplayer\jogar.cmd`. Ele
+usa a DLL recém-compilada, e não a que está instalada.
 
 Para publicar uma versão:
 

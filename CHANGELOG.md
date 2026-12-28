@@ -1,5 +1,20 @@
 # O que mudou em cada versão
 
+## 0.5.0 (28/12/2026)
+
+Um mapa novo, de lava, com um gêiser que mata quem estiver em cima.
+
+- O mapa de lava sai uma vez em cada partida, em uma rodada surpresa entre a 2ª e a 10ª.
+- Quando a lava começa a ferver em um ponto, saia de cima: 1 segundo depois, um jato sobe dali e mata quem ele tocar.
+- Quando quem criou a sala sai entre uma rodada e outra, os outros seguem juntos para a próxima, em um mapa novo. Antes, alguém
+  podia ficar preso no placar, e o mapa se repetia.
+- Com 5 ou mais pessoas online, quando cai a internet de quem junta os comandos do grupo, só essa pessoa sai da partida. Antes, às
+  vezes saía mais uma junto.
+- Com 5 ou mais pessoas online, a partida é igual na tela de todos mesmo quando duas delas não conseguem se conectar entre si. Antes,
+  cada uma podia ver uma coisa.
+- Quando a internet de alguém cai, o aviso aparece em inglês para quem não joga em português.
+- As opções do arquivo de configuração agora têm nome em inglês. Quem tinha mudado alguma precisa mudar de novo.
+
 ## 0.4.0 (27/12/2026)
 
 Partidas com 5 ou mais pessoas sem travar para todo mundo.

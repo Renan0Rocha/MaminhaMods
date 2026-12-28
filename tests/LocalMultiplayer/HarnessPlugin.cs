@@ -52,8 +52,16 @@ namespace BoplLocalMultiplayer
             }
 
             GameRunsInBackground = Application.runInBackground;
-            Application.runInBackground = true;
-            AudioListener.volume = 0f;
+            if (!TestSettings.PersonPlays)
+            {
+                Application.runInBackground = true;
+            }
+
+            if (TestSettings.IsMuted)
+            {
+                AudioListener.volume = 0f;
+            }
+
             Application.logMessageReceived += OnUnityLog;
 
             var harmony = new Harmony("com.renanrocha.boplmoreplayers.localmultiplayer");
@@ -62,10 +70,12 @@ namespace BoplLocalMultiplayer
             harmony.PatchAll(typeof(KeepUserSettingsPatch));
             harmony.PatchAll(typeof(KeepUserReplaysPatch));
             harmony.PatchAll(typeof(ReplaysInTestFolderPatch));
+            GeyserWatch.Install(harmony);
             Wire.Open();
 
             if (TestSettings.Mode == "mapas")
             {
+                harmony.PatchAll(typeof(EarlySuddenDeathPatch));
                 nextStages.Enqueue(typeof(MapTour));
             }
             else if (TestSettings.Mode == "local")
@@ -87,12 +97,22 @@ namespace BoplLocalMultiplayer
                 harmony.PatchAll(typeof(AbilityArena.AbilityUsePatch));
                 nextStages.Enqueue(typeof(AbilityArena));
             }
+            else if (TestSettings.Mode == "jogar")
+            {
+                HandMatch.Install(harmony);
+                nextStages.Enqueue(typeof(HandMatch));
+            }
             else
             {
                 harmony.PatchAll(typeof(BotInputPatch));
                 harmony.PatchAll(typeof(ForcedDrawPatch));
                 harmony.PatchAll(typeof(FixedRoundPatch));
                 harmony.PatchAll(typeof(EarlySuddenDeathPatch));
+                if (TestSettings.Levels.Length > 0 && !TestSettings.DrawsLevels)
+                {
+                    harmony.PatchAll(typeof(ForcedLevelPatch));
+                }
+
                 if (TestSettings.Measure)
                 {
                     Perf.Install(harmony);

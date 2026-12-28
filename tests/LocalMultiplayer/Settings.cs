@@ -12,14 +12,25 @@ namespace BoplLocalMultiplayer
 
         // "online": lobby, convite e partida completa. "mapas": carrega os níveis um a um e confere os nascimentos.
         // "habilidades": uma rodada acelerada por habilidade, sem rede. "local": todos na mesma cópia, sem rede.
-        // "atualizar": o aviso de versão nova, do clique até o jogo reaberto.
+        // "atualizar": o aviso de versão nova, do clique até o jogo reaberto. "jogar": uma pessoa de verdade contra robôs (HandMatch).
         public static readonly string Mode = Text("BMPH_MODE", "online");
         public static readonly string OutputDir = Text("BMPH_OUT", ".");
+
+        // Modo jogar: quantos robôs, e se quem joga é uma pessoa simulada, para conferir o modo sem ninguém (HandMatchCheck).
+        public static readonly int Robots = Int("BMPH_ROBOTS", 7);
+        public static readonly bool ChecksHandMatch = Int("BMPH_CHECK", 0) == 1;
+        public static bool PersonPlays => Mode == "jogar" && !ChecksHandMatch;
+
+        // Só quem joga ouve o jogo; com BMPH_MUTE=1 no terminal que abre o jogar.cmd, nem ele, para conferir a abertura sem barulho.
+        public static bool IsMuted => !PersonPlays || Int("BMPH_MUTE", 0) == 1;
 
         // Modo atualizar: onde procurar versões, no lugar do repositório do mod.
         public static readonly string UpdateAddress = Text("BMPH_UPDATE_ADDRESS", "");
         public static readonly int Rounds = Int("BMPH_ROUNDS", 3);
         public static readonly int[] Levels = IntList("BMPH_LEVELS");
+
+        // Modo online: em vez de abrir Levels em ordem, deixa só eles na sacola do jogo, e é o sorteio dele que escolhe.
+        public static readonly bool DrawsLevels = Int("BMPH_DRAW_LEVELS", 0) == 1;
         public static readonly int LatencyMs = Int("BMPH_LATENCY", 0);
         public static readonly int JitterMs = Int("BMPH_JITTER", 0);
         public static readonly double LossPercent = Number("BMPH_LOSS", 0);
@@ -46,10 +57,23 @@ namespace BoplLocalMultiplayer
         // Mede travamentos, atraso, custo por quadro e lixo de memória de cada rodada (Perf).
         public static readonly bool Measure = Int("BMPH_MEASURE", 0) == 1;
 
+        // "cópia:ms": da primeira rodada em diante, os avisos da sala chegam a essa cópia tantos ms depois do que chegariam. É o que
+        // acontece quando alguém só fica sabendo que o dono da sala mudou depois de o novo já ter mandado começar a próxima rodada.
+        // Antes disso não: a cópia nem conseguiria entrar na sala.
+        private static readonly int[] lateNotice = ForThisCopy("BMPH_LATE_NOTICE");
+        public static readonly int LateNoticeMs = lateNotice.Length > 0 ? lateNotice[0] : 0;
+
         // Atraso dos avisos da sala (quem entrou, quem saiu), que na Steam passam pelos servidores dela: com ele, as mensagens
         // que os jogos trocam direto chegam antes, como a de quem sai pelo menu de pausa.
-        public static readonly int LobbyDelayMs = Int("BMPH_LOBBY_DELAY", 0);
+        private static readonly int lobbyDelay = Int("BMPH_LOBBY_DELAY", 0);
+        public static int LobbyDelayMs => lobbyDelay + (OnlineBot.Round > 0 ? LateNoticeMs : 0);
         public static readonly bool Screenshots = Int("BMPH_SHOTS", 0) == 1;
+
+        // Modo mapas: grava câmeras, desenhos, materiais e prefabs de plataforma de cada nível (SceneDump).
+        public static readonly bool DescribeScene = Int("BMPH_DESCRIBE_SCENE", 0) == 1;
+
+        // Modo mapas: ordens para mudar a aparência da cena e fotografar cada mudança (SceneTweaks).
+        public static readonly string TweaksFile = Text("BMPH_TWEAKS", "");
 
         // Índice da cópia que fecha no meio da partida, para testar queda de jogador (-1 = nenhuma).
         public static readonly int QuitIndex = Int("BMPH_QUIT_INDEX", -1);
@@ -65,6 +89,12 @@ namespace BoplLocalMultiplayer
         // Índice da cópia que fecha o jogo na sala, entre a primeira partida e a segunda (-1 = nenhuma). Os outros têm de
         // continuar juntos.
         public static readonly int LeaveRoomIndex = Int("BMPH_LEAVE_ROOM", -1);
+
+        // Segundos, desde que a cena abriu, até QuitIndex ou LeaveRoomIndex sair. Com mais tempo que o normal, a saída cai no placar da
+        // rodada, ou na sala com todos já prontos.
+        private static readonly int leaveAfter = Int("BMPH_LEAVE_AFTER", 0);
+        public static readonly float QuitAfterSeconds = leaveAfter > 0 ? leaveAfter : 5f;
+        public static readonly float LeaveRoomAfterSeconds = leaveAfter > 0 ? leaveAfter : 3f;
 
         // Quem saiu (QuitIndex ou LeaveRoomIndex, desde que não seja o dono da sala) abre o jogo de novo e aceita o convite
         // outra vez; a segunda partida só começa com todos. IsReturning marca o jogo reaberto.

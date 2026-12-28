@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using BoplMorePlayers.Diagnostics;
+using BoplMorePlayers.Match;
 using BoplMorePlayers.Network;
 using HarmonyLib;
 using Steamworks.Data;
@@ -19,7 +20,9 @@ namespace BoplMorePlayers.Patches
         {
             try
             {
-                bool handled = ModNetwork.TryReceive(identity, data, size) || SixBytePackets.TryReceive(identity, data, size);
+                bool handled = ModNetwork.TryReceive(identity, data, size)
+                               || SixBytePackets.TryReceive(identity, data, size)
+                               || OwnerOrders.TryReceive(identity, data, size);
                 return !handled;
             }
             catch (Exception exception)

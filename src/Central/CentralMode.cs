@@ -166,6 +166,14 @@ namespace BoplMorePlayers.Central
             int keyboards = current.Keyboards;
             for (int id = 1; id <= Protocol.MaxPlayers; id++)
             {
+                // Quem joga no teclado anda pelas teclas, e quem joga no controle, pelo ângulo. Vale também para quem não tem conexão com
+                // este PC: os comandos dessa pessoa chegam pelo central.
+                Player player = PlayerHandler.Get().GetPlayer(id);
+                if (player != null && id != host.localPlayerId)
+                {
+                    player.UsesKeyboardAndMouse = (keyboards & Bit(id)) != 0;
+                }
+
                 Client client = host.clients.Find(other => other.PlayerId == id);
                 if (client == null)
                 {
@@ -175,12 +183,6 @@ namespace BoplMorePlayers.Central
 
                 // Quem decide se alguém caiu é CentralRound, não o relógio de Host.Update.
                 client.inputReceivedTimeStamp = Time.unscaledTime;
-                Player player = PlayerHandler.Get().GetPlayer(id);
-                if (player != null)
-                {
-                    player.UsesKeyboardAndMouse = (keyboards & Bit(id)) != 0;
-                }
-
                 if (current.HasLost(id, now))
                 {
                     Plugin.Log.LogWarning($"{client.steamConnection.steamName} ficou sem responder e está fora da partida.");

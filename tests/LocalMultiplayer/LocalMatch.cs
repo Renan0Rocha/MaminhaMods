@@ -582,7 +582,7 @@ namespace BoplLocalMultiplayer
 
         private void LogSpawns()
         {
-            var text = new StringBuilder($"[rodada {round}] {SceneManager.GetActiveScene().name} nascimentos:");
+            var text = new StringBuilder($"[rodada {round}] fase {GameSession.CurrentLevel()} ({SceneManager.GetActiveScene().name}) nascimentos:");
             List<Player> players = PlayerHandler.Get().PlayerList();
             SlimeController[] slimes = GameSessionHandler.selfRef.slimeControllers;
             for (int i = 0; i < slimes.Length && i < players.Count; i++)
@@ -604,6 +604,7 @@ namespace BoplLocalMultiplayer
             IEnumerable<string> scores = PlayerHandler.Get().PlayerList()
                 .Select(player => $"P{player.Id}={player.GamesWon}v/{player.Kills}k/{player.CauseOfDeath}{(player.WonThisRound ? "*" : "")}");
             HarnessPlugin.Log.LogInfo($"[rodada {round}] placar: {string.Join(" ", scores)}");
+            GeyserWatch.LogRound(round);
         }
 
         // Estado do gerador do jogo logo antes de sortear habilidades: igual em toda abertura do jogo = sorteio repetido.

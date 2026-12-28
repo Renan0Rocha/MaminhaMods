@@ -2,7 +2,7 @@
 # Não usa a instalação do mod: cada cópia tem a própria pasta do BepInEx em -Pasta.
 param(
     [int]$Copias = 2,
-    [ValidateSet('online', 'mapas', 'habilidades', 'local', 'icones', 'atualizar')][string]$Modo = 'online',
+    [ValidateSet('online', 'mapas', 'habilidades', 'local', 'icones', 'atualizar', 'jogar')][string]$Modo = 'online',
     # Modo atualizar: o repositório no GitHub, ou uma pasta (file:///C:/...) com os mesmos caminhos dele a partir de releases/.
     # Vazio: o endereço gravado na DLL do mod.
     [string]$Endereco = '',
@@ -12,9 +12,15 @@ param(
     [int]$MembrosAtrasados = 0,
     [int]$EsperaNaSala = 0,
     [string]$Niveis = '',
+    # Modo online: em vez de abrir os -Niveis em ordem, deixa só eles na sacola do jogo, e é o sorteio dele que escolhe.
+    [switch]$Sorteio,
     [string]$Times = '',
     [string]$Habilidades = '',
     [int]$Jogadores = 8,
+    # Modo mapas: grava em cena-NN-0.txt do que é feito cada nível (câmeras, desenhos, materiais, prefabs de plataforma).
+    [switch]$DescreveCena,
+    # Modo mapas: arquivo com ordens para mudar cores e valores da cena e fotografar cada mudança (SceneTweaks). Pede -ComJanela.
+    [string]$Retoques = '',
     [int]$Latencia = 0,
     [int]$Variacao = 0,
     [double]$Perda = 0,
@@ -31,6 +37,9 @@ param(
     [switch]$Medir,
     # Milissegundos que os avisos da sala (quem entrou, quem saiu) demoram; as mensagens entre os jogos chegam antes deles.
     [int]$AtrasoDaSala = 0,
+    # "2:3000": da primeira rodada em diante, os avisos da sala chegam à cópia 2 com 3 s a mais de atraso que às outras. Aceita mais
+    # de uma, separadas por vírgula.
+    [string]$AvisoAtrasado = '',
     [int]$SaiCopia = -1,
     [int]$SaiRodada = 2,
     # -SaiCopia usa SAIR no menu de pausa, em vez de fechar o jogo.
@@ -38,6 +47,9 @@ param(
     [int]$CaiCopia = -1,
     # Fecha o jogo na sala, entre a primeira partida e a segunda (use com -Partidas 2).
     [int]$SaiDaSala = -1,
+    # Segundos, desde que a cena abriu, até -SaiCopia (sem o parâmetro, 5) ou -SaiDaSala (3) sair. Com mais tempo, a saída cai no placar
+    # da rodada, ou na sala com todos já prontos.
+    [int]$SaiAos = 0,
     # Quem saiu (-SaiCopia ou -SaiDaSala, menos o dono da sala) abre o jogo de novo e volta pelo convite para a segunda partida.
     [switch]$Volta,
     [int]$Empate = 0,
@@ -56,6 +68,10 @@ param(
     # Modo local: quem usa teclado e mouse (0 = ninguém) e quantas habilidades cada um leva (0 = o que está nas configurações).
     [int]$PessoaDoTeclado = 1,
     [ValidateRange(0, 3)][int]$HabilidadesPorPessoa = 0,
+    # Modo jogar: uma pessoa de verdade contra este número de robôs, com som e sem limite de tempo (jogar.cmd abre assim).
+    [ValidateRange(1, 7)][int]$Robos = 7,
+    # Modo jogar: quem joga é uma pessoa simulada, para conferir o modo sem ninguém.
+    [switch]$Conferir,
     # Modo online: cada cópia joga também uma partida local com este número de pessoas antes e outra depois, sem fechar o jogo.
     [int]$LocalAntesEDepois = 0,
     # Cópias com janela, que tiram fotos ("0,2" ou, com tamanho próprio, "0:1280x800,2:1720x720"); as outras rodam sem gráficos.
@@ -91,6 +107,8 @@ if ($jogoAberto) {
     throw 'O jogo já está aberto. Feche-o antes de rodar o teste.'
 }
 
+# Alguém vai jogar nesta cópia: ela abre como o jogo de verdade, e não como as de teste.
+$naMao = $Modo -eq 'jogar' -and -not $Conferir
 $quemSaiu = if ($SaiDaSala -ge 0) { $SaiDaSala } else { $SaiCopia }
 if ($Volta -and $quemSaiu -le 0) {
     throw '-Volta precisa de um convidado em -SaiCopia ou -SaiDaSala: a Steam simulada só entra na sala de quem a criou.'
@@ -199,25 +217,30 @@ function Start-Copia([int]$i, [switch]$DeVolta, [switch]$Reaberta) {
     $argumentos = "--doorstop-enabled true --doorstop-target-assembly `"$raiz\core\BepInEx.Preloader.dll`" -logFile `"$Pasta\unity-$sufixo.log`""
     if ($janelas.ContainsKey($i)) {
         $argumentos += " -screen-fullscreen 0 -screen-width $($janelas[$i][0]) -screen-height $($janelas[$i][1])"
-    } else {
+    } elseif (-not $naMao) {
         $argumentos += ' -batchmode -nographics'
     }
     $info.Arguments = $argumentos
 
     $variaveis = @{
         BMPH_INDEX = $i; BMPH_COUNT = $Copias; BMPH_PORT = $Porta; BMPH_MODE = $Modo; BMPH_OUT = $Pasta
-        BMPH_ROUNDS = $Rodadas; BMPH_LEVELS = $Niveis; BMPH_TEAMS = $Times; BMPH_ABILITIES = $Habilidades; BMPH_PLAYERS = $Jogadores
-        BMPH_LATENCY = $Latencia; BMPH_JITTER = $Variacao; BMPH_LOSS = $Perda.ToString([Globalization.CultureInfo]::InvariantCulture); BMPH_LATENCIES = $Latencias; BMPH_JITTERS = $Variacoes; BMPH_HICCUP = $Engasgo; BMPH_OUTAGE = $Queda; BMPH_SLOW = $PCLento; BMPH_MEASURE = [int][bool]$Medir; BMPH_LOBBY_DELAY = $AtrasoDaSala
-        BMPH_QUIT_INDEX = $SaiCopia; BMPH_QUIT_ROUND = $SaiRodada; BMPH_QUIT_MENU = [int][bool]$SaiPeloMenu; BMPH_CRASH_INDEX = $CaiCopia; BMPH_LEAVE_ROOM = $SaiDaSala; BMPH_LEAVER_BACK = [int][bool]$Volta; BMPH_RETURNING = [int][bool]$DeVolta; BMPH_DRAW_ROUND = $Empate; BMPH_ROUND_SECONDS = $Duracao; BMPH_WINNING_TEAM = $Vence; BMPH_SUDDEN_DEATH = $MorteSubita; BMPH_IDLE = [int][bool]$Parados; BMPH_KICK_LAST = [int][bool]$ExpulsaUltimo; BMPH_SEED = $Semente; BMPH_SWAP = [int][bool]$TrocaHabilidade; BMPH_MATCHES = $Partidas; BMPH_OUTSIDER = $CopiaSemMod; BMPH_TEAM_MOVES = $SetasDeTime; BMPH_LATE = $AtrasoUltimo; BMPH_LATE_MEMBERS = $MembrosAtrasados; BMPH_LOBBY_WAIT = $EsperaNaSala; BMPH_GAMEPAD_EVERY = $ControleACada
+        BMPH_ROUNDS = $Rodadas; BMPH_LEVELS = $Niveis; BMPH_DRAW_LEVELS = [int][bool]$Sorteio; BMPH_TEAMS = $Times; BMPH_ABILITIES = $Habilidades; BMPH_PLAYERS = $Jogadores
+        BMPH_LATENCY = $Latencia; BMPH_JITTER = $Variacao; BMPH_LOSS = $Perda.ToString([Globalization.CultureInfo]::InvariantCulture); BMPH_LATENCIES = $Latencias; BMPH_JITTERS = $Variacoes; BMPH_HICCUP = $Engasgo; BMPH_OUTAGE = $Queda; BMPH_SLOW = $PCLento; BMPH_MEASURE = [int][bool]$Medir; BMPH_LOBBY_DELAY = $AtrasoDaSala; BMPH_LATE_NOTICE = $AvisoAtrasado
+        BMPH_QUIT_INDEX = $SaiCopia; BMPH_QUIT_ROUND = $SaiRodada; BMPH_QUIT_MENU = [int][bool]$SaiPeloMenu; BMPH_LEAVE_AFTER = $SaiAos; BMPH_CRASH_INDEX = $CaiCopia; BMPH_LEAVE_ROOM = $SaiDaSala; BMPH_LEAVER_BACK = [int][bool]$Volta; BMPH_RETURNING = [int][bool]$DeVolta; BMPH_DRAW_ROUND = $Empate; BMPH_ROUND_SECONDS = $Duracao; BMPH_WINNING_TEAM = $Vence; BMPH_SUDDEN_DEATH = $MorteSubita; BMPH_IDLE = [int][bool]$Parados; BMPH_KICK_LAST = [int][bool]$ExpulsaUltimo; BMPH_SEED = $Semente; BMPH_SWAP = [int][bool]$TrocaHabilidade; BMPH_MATCHES = $Partidas; BMPH_OUTSIDER = $CopiaSemMod; BMPH_TEAM_MOVES = $SetasDeTime; BMPH_LATE = $AtrasoUltimo; BMPH_LATE_MEMBERS = $MembrosAtrasados; BMPH_LOBBY_WAIT = $EsperaNaSala; BMPH_GAMEPAD_EVERY = $ControleACada
         BMPH_KEYBOARD_PERSON = $PessoaDoTeclado; BMPH_ABILITY_COUNT = $HabilidadesPorPessoa; BMPH_LOCAL_AROUND = $LocalAntesEDepois; BMPH_UPDATE_ADDRESS = $Endereco
-        BMPH_SHOTS = [int]$janelas.ContainsKey($i); BMPH_SCENE_SECONDS = $LimiteParado
+        BMPH_SHOTS = [int]$janelas.ContainsKey($i); BMPH_SCENE_SECONDS = $LimiteParado; BMPH_DESCRIBE_SCENE = [int][bool]$DescreveCena
+        BMPH_TWEAKS = $(if ($Retoques) { (Resolve-Path $Retoques).Path } else { '' })
+        BMPH_ROBOTS = $Robos; BMPH_CHECK = [int][bool]$Conferir
     }
     foreach ($nome in $variaveis.Keys) {
         $info.EnvironmentVariables[$nome] = [string]$variaveis[$nome]
     }
 
     $processo = [System.Diagnostics.Process]::Start($info)
-    try { $processo.PriorityClass = 'BelowNormal' } catch { }
+    if (-not $naMao) {
+        try { $processo.PriorityClass = 'BelowNormal' } catch { }
+    }
+
     $processo
 }
 
@@ -234,9 +257,10 @@ try {
         $processos += Start-Copia $i
     }
 
-    Write-Output "Cópias abertas: $(($processos | ForEach-Object Id) -join ', ')"
-    $limite = (Get-Date).AddSeconds($TempoMaximo)
+    Write-Output $(if ($naMao) { 'O jogo vai abrir. Esta janela fecha junto com ele.' } else { "Cópias abertas: $(($processos | ForEach-Object Id) -join ', ')" })
+    $limite = if ($naMao) { [DateTime]::MaxValue } else { (Get-Date).AddSeconds($TempoMaximo) }
     $inicio = Get-Date
+    $naoIniciou = $false
     while ((Get-Date) -lt $limite -and ($processos | Where-Object { -not $_.HasExited })) {
         Start-Sleep -Milliseconds 500
         if ($Volta -and $processos.Count -eq $Copias -and $processos[$quemSaiu].HasExited) {
@@ -250,8 +274,10 @@ try {
             $inicio = Get-Date
         }
 
-        if (((Get-Date) - $inicio).TotalSeconds -gt 25 -and -not (Select-String -Quiet -SimpleMatch "modo $Modo." "$Pasta\copia0\BepInEx\LogOutput.log")) {
+        # Na mão, espera mais: logo depois de ligar o PC, o jogo abre devagar.
+        if (((Get-Date) - $inicio).TotalSeconds -gt $(if ($naMao) { 90 } else { 25 }) -and -not (Select-String -Quiet -SimpleMatch "modo $Modo." "$Pasta\copia0\BepInEx\LogOutput.log")) {
             Write-Output 'O plugin de teste não iniciou na cópia 0; veja unity-0.log.'
+            $naoIniciou = $true
             break
         }
     }
@@ -271,6 +297,9 @@ if ($Modo -eq 'atualizar') {
     return
 }
 
+# Com erro, a janela de jogar.cmd fica aberta, para dar tempo de ler.
+if ($naMao) { exit [int]$naoIniciou }
+
 for ($i = 0; $i -lt $Copias; $i++) {
     $fim = Join-Path $Pasta "fim-$i.txt"
     Write-Output "cópia $i -> $(if (Test-Path $fim) { Get-Content $fim -Raw -Encoding UTF8 } else { 'NÃO TERMINOU' })"
@@ -279,7 +308,7 @@ for ($i = 0; $i -lt $Copias; $i++) {
 # O que importa dos logs: times e nascimentos (iguais em todas as cópias), sincronia e erros.
 $logs = 0..($Copias - 1) | ForEach-Object { "$Pasta\copia$_\BepInEx\LogOutput.log"; "$Pasta\copia$_-volta\BepInEx\LogOutput.log" } | Where-Object { Test-Path $_ }
 $linhas = @($logs | ForEach-Object { Get-Content -Encoding UTF8 $_ })
-$linhas | Select-String '\[lobby\] (todos prontos|setas)|\[rodada \d+\]|Partida iniciada como host|\[(sala local|fileira|vaga \d|mouse|placar|sorteio|replay|icones)\]' | ForEach-Object { $_.Line -replace '^\[[^\]]+\] ', '' } | Group-Object | ForEach-Object { "$($_.Count)x $($_.Name)" }
+$linhas | Select-String '\[lobby\] (todos prontos|setas)|\[rodada \d+\]|Partida iniciada como host|\[(sala local|fileira|vaga \d|mouse|placar|sorteio|replay|icones|jogar)\]' | ForEach-Object { $_.Line -replace '^\[[^\]]+\] ', '' } | Group-Object | ForEach-Object { "$($_.Count)x $($_.Name)" }
 $sincronia = @($linhas | Select-String 'Sincronia da rodada')
 if ($Medir) {
     # Uma linha por cópia e rodada; o custo de cada parte do quadro só da cópia 1, para não repetir.

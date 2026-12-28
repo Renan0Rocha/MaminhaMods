@@ -4,6 +4,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using BoplMorePlayers.Central;
 using BoplMorePlayers.Diagnostics;
+using BoplMorePlayers.Maps;
 using BoplMorePlayers.Match;
 using BoplMorePlayers.Network;
 using BoplMorePlayers.Patches;
@@ -19,7 +20,7 @@ namespace BoplMorePlayers
     {
         public const string Guid = "com.renanrocha.boplmoreplayers";
         public const string Name = "BoplMorePlayers";
-        public const string Version = "0.4.0";
+        public const string Version = "0.5.0";
 
         internal static ManualLogSource Log;
 
@@ -162,6 +163,20 @@ namespace BoplMorePlayers
                 typeof(AbilityRowPatch),
                 typeof(DrawWinnersSlotsPatch));
 
+            if (ApplyPatchGroup("mapas",
+                    typeof(LevelDrawPatch),
+                    typeof(LavaTurnPatch),
+                    typeof(LevelScenePatch),
+                    typeof(BuildLavaLevelPatch)))
+            {
+                LavaLook.Prepare();
+            }
+
+            // Só cores: à parte, para uma falha aqui não tirar a fase do sorteio.
+            ApplyPatchGroup("respingo da lava",
+                typeof(LavaSplashPatch),
+                typeof(LavaRingPatch));
+
             Log.LogInfo($"{Name} {Version} carregado. MaxPlayers = {MaxPlayers}, CentralFrom = {CentralFrom}, " +
                         $"FirstGuestPlayerId = {FirstGuestPlayerId}, IgnoreMembersWithoutMod = {IgnoreMembersWithoutMod}.");
         }
@@ -177,6 +192,7 @@ namespace BoplMorePlayers
             try
             {
                 Hello.Update();
+                OwnerOrders.Update();
                 if (IgnoreMembersWithoutMod)
                 {
                     LobbyMemberFilter.Update();

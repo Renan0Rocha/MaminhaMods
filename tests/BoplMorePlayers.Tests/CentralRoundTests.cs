@@ -206,11 +206,18 @@ namespace BoplMorePlayers.Tests
             Assert.All(match.Players, player => Assert.InRange(player.Simulated, 32 * StepsPerSecond, 34 * StepsPerSecond));
         }
 
-        // O computador do central travou ou desligou, e a Steam ainda não avisou que ele saiu.
-        [Fact]
-        public void WhenTheHubGoesSilentTheOthersAgreeOnAnother()
+        // O computador do central travou ou desligou, e a Steam ainda não avisou que ele saiu. Com todos perto, quem troca antes já fala
+        // do novo central com quem ainda não trocou, e é este que pode ser o novo central.
+        [Theory]
+        [InlineData(5, 24, 0.015, 0.004)]
+        [InlineData(3, 1, 0, 0)]
+        [InlineData(5, 1, 0, 0)]
+        [InlineData(5, 2, 0, 0)]
+        [InlineData(8, 1, 0, 0)]
+        public void WhenTheHubGoesSilentTheOthersAgreeOnAnother(int players, int seed, double latency, double jitter)
         {
-            VirtualMatch match = NewMatch(5, seed: 24);
+            VirtualMatch match = NewMatch(players, seed, jitter);
+            match.Players.ForEach(player => player.Latency = latency);
             match[1].Outages.Add((20, 100));
 
             match.Begin();
@@ -225,7 +232,29 @@ namespace BoplMorePlayers.Tests
             // O antigo central parou de jogar sozinho assim que ficou sem ninguém, e desiste.
             Assert.InRange(match[1].Simulated, 20 * StepsPerSecond, 21 * StepsPerSecond);
             Assert.True(match[1].Round.IsLost(match.Now));
-            Assert.DoesNotContain(new[] { 2, 3, 4, 5 }, id => match[1].Round.HasLost(id, match.Now));
+            Assert.DoesNotContain(match.Players.Skip(1), player => match[1].Round.HasLost(player.Id, match.Now));
+        }
+
+        // O jogador 3 deixou de ouvir o central meio segundo antes dos outros e o trocou; o central voltou antes de eles trocarem também.
+        // Ele não pode ir de central em central atrás de alguém que o siga: sai sozinho, e a partida dos outros continua.
+        [Fact]
+        public void WhoReplacesTheHubTooEarlyLeavesAlone()
+        {
+            VirtualMatch match = NewMatch(5, seed: 34);
+            match.Begin();
+            match.Run(9.5);
+            match.Cut(1, 3);
+            match[1].Outages.Add((10, 17.8));
+            match.Run(9.5);
+            Assert.Equal(2, match[3].Round.HubId);
+
+            match.Run(9);
+            Assert.Equal(2, match[3].Round.HubId);
+            Assert.True(match[3].Round.IsLost(match.Now));
+            Assert.All(new[] { 1, 2, 4, 5 }, id => Assert.Equal(1, match[id].Round.HubId));
+            Assert.All(new[] { 1, 2, 4, 5 }, id => Assert.False(match[id].Round.IsLost(match.Now)));
+            Assert.All(new[] { 1, 2, 4, 5 }, id => Assert.InRange(match[id].Simulated, 19 * StepsPerSecond, 21 * StepsPerSecond));
+            Assert.All(new[] { 2, 4, 5 }, id => Assert.Equal(0, FirstDifference(match[1], match[id])));
         }
 
         // A internet do central caiu enquanto ele carregava o mapa: ele não pode ficar olhando a tela parada para sempre.

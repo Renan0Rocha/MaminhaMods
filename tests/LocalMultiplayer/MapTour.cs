@@ -60,14 +60,23 @@ namespace BoplLocalMultiplayer
             PlayerHandler.Get().SetPlayerList(CreatePlayers());
             GameSession.Init();
             GameSession.SetCurrentLevel((byte)level);
-            Updater.PreLevelLoad();
-            SceneManager.LoadScene(FirstLevelScene + level, LoadSceneMode.Single);
+            if (FirstLevelScene + level < SceneManager.sceneCountInBuildSettings)
+            {
+                Updater.PreLevelLoad();
+                SceneManager.LoadScene(FirstLevelScene + level, LoadSceneMode.Single);
+                Updater.PostLevelLoad();
+            }
+            else
+            {
+                // Fase do mod: só ele sabe em que cena ela abre, e é por aqui que ele entra.
+                GameSessionHandler.LoadNextLevelScene();
+            }
+
             if (!WinnerTriangleCanvas.HasBeenSpawned)
             {
                 SceneManager.LoadScene("winnerTriangle", LoadSceneMode.Additive);
             }
 
-            Updater.PostLevelLoad();
             yield return null;
             yield return null;
 
@@ -119,23 +128,31 @@ namespace BoplLocalMultiplayer
                     yield return null;
                 }
 
-                for (int i = 0; i < slimes.Length; i++)
-                {
-                    bool exists = slimes[i] != null && !slimes[i].IsDestroyed;
-                    bool grounded = exists && slimes[i].playerPhysics.IsGrounded();
-                    Vector2 position = exists ? (Vector2)slimes[i].body.position : Vector2.zero;
-                    Write("ESTADO", level, players[i].Id, F(time), players[i].IsAlive ? "vivo" : "morto", grounded ? "apoiado" : "no ar",
-                        F(position.x), F(position.y), players[i].CauseOfDeath);
-                }
-
+                WriteState(level, time, players, slimes);
                 if (time == CheckTimes[0])
                 {
                     HarnessPlugin.Screenshot($"mapa{level:D2}");
                     yield return null;
+                    if (TestSettings.DescribeScene)
+                    {
+                        SceneDump.Write($"{level:D2}");
+                        SoundDump.WriteTable();
+                    }
                 }
             }
 
+            // A essa altura os jogadores já não são a fumaça colorida do nascimento.
             Time.timeScale = 1f;
+            HarnessPlugin.Screenshot($"mapa{level:D2}-jogo");
+            yield return null;
+            yield return null;
+            if (TestSettings.TweaksFile.Length > 0)
+            {
+                yield return SceneTweaks.Run(TestSettings.TweaksFile, $"mapa{level:D2}");
+
+                // As ordens também soltam jogadores e chamam o gêiser: aqui se vê quem escapou.
+                WriteState(level, (float)Updater.SimTimeSinceLevelLoaded, players, slimes);
+            }
         }
 
         private static List<Player> CreatePlayers()
@@ -149,6 +166,18 @@ namespace BoplLocalMultiplayer
             }
 
             return players;
+        }
+
+        private void WriteState(int level, float time, List<Player> players, SlimeController[] slimes)
+        {
+            for (int i = 0; i < slimes.Length; i++)
+            {
+                bool exists = slimes[i] != null && !slimes[i].IsDestroyed;
+                bool grounded = exists && slimes[i].playerPhysics.IsGrounded();
+                Vector2 position = exists ? (Vector2)slimes[i].body.position : Vector2.zero;
+                Write("ESTADO", level, players[i].Id, F(time), players[i].IsAlive ? "vivo" : "morto", grounded ? "apoiado" : "no ar",
+                    F(position.x), F(position.y), players[i].CauseOfDeath);
+            }
         }
 
         private void WriteGround(int level, int index, GameSessionHandler session)
@@ -168,6 +197,9 @@ namespace BoplLocalMultiplayer
                 F(body.serializedRotation), F(extents.x), F(extents.y), F(rect.radius), F(rect.Scale), ground.platformType,
                 velocity != null ? velocity.HomeIsMovable : false, body.offset.x == Fix.Zero && body.offset.y == Fix.Zero ? "0" : $"{F(body.offset.x)};{F(body.offset.y)}",
                 body.transform.parent != null ? body.transform.parent.name : "-", behaviours, DriftDelay(ground));
+            BoplBody weight = ground.GetComponent<BoplBody>();
+            Write("PESO", level, index, ground.name, F(Fix.One / weight.InverseMass), F(Fix.One / weight.InverseMomentOfInertia), F(weight.bounciness),
+                F(weight.friction), velocity != null ? $"{F(velocity.rotationResistence)} {F(velocity.speed)} {F(velocity.mu)} {F(velocity.rotationSpeed)}" : "-");
         }
 
         // A câmera anda em tempo real; com o jogo acelerado, o que se vê aqui não vale. Com estes valores dá para calcular.

@@ -201,6 +201,7 @@ namespace BoplLocalMultiplayer
         private static void NoticeSilence()
         {
             float now = Time.realtimeSinceStartup;
+            float lobbyTimeout = LobbyTimeoutSeconds + TestSettings.LateNoticeMs / 1000f;
             foreach (SteamConnection connection in connections.ToArray())
             {
                 int index = (int)connection.Connection.Id - 1;
@@ -215,7 +216,7 @@ namespace BoplLocalMultiplayer
             {
                 foreach (int member in lobby.Members.ToArray())
                 {
-                    if (member != TestSettings.Index && heardAt.TryGetValue(member, out float at) && now - at > LobbyTimeoutSeconds)
+                    if (member != TestSettings.Index && heardAt.TryGetValue(member, out float at) && now - at > lobbyTimeout)
                     {
                         HarnessPlugin.Log.LogInfo($"[steam] {names[member % names.Length]} saiu da sala por falta de resposta.");
                         lobby.Members.Remove(member);
