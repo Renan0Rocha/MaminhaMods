@@ -7,13 +7,17 @@ namespace BoplMorePlayers.Maps
     internal sealed class GeyserLook : MonoBehaviour
     {
         // As pedras encostam na lava na linha da água. O jato sai um pouco abaixo dela na tela, ou seja, na frente das pedras.
-        private const float Foot = -12.6f;
-        private const float Surface = -11.9f;
+        private static float Foot => (float)LavaWater.Raised - 12.6f;
+
+        private static float Surface => (float)LavaWater.Raised - 11.9f;
 
         // O desenho é mais largo que o jato que queima: as pontas dele e o balanço nunca deixam aparecer perigo onde não há lava.
         private static readonly float half = ((float)LavaGeyser.HalfWidth + LavaColumn.Sway) / GeyserArt.SolidEdge;
 
         private readonly System.Random random = new System.Random();
+
+        // Quando saem dois juntos, só um se ouve e sacode a tela.
+        private bool quiet;
 
         private LavaGeyser geyser;
         private ShakableCamera shaker;
@@ -59,11 +63,19 @@ namespace BoplMorePlayers.Maps
         public static void Create(Transform parent, GameSessionHandler session, Material material, Parts parts)
         {
             // Primeiro o que vem do jogo: se algo mudar nele, é melhor ficar sem o desenho do que com um pela metade.
-            LavaGeyser geyser = session.Level.transform.root.GetComponentInChildren<LavaGeyser>();
+            LavaGeyser[] geysers = session.Level.transform.root.GetComponentsInChildren<LavaGeyser>();
             GameObject splash = session.PlayerPrefab.GetComponent<DestroyIfOutsideSceneBounds>().DownEffect;
             GameObject ring = splash.GetComponent<SpawnWaterRing>().WaterRingPrefab;
             ShakableCamera shaker = Camera.main.transform.parent.GetComponent<ShakableCamera>();
 
+            for (int i = 0; i < geysers.Length; i++)
+            {
+                Create(parent, geysers[i], material, parts, ring, shaker).quiet = i % 2 == 1;
+            }
+        }
+
+        private static GeyserLook Create(Transform parent, LavaGeyser geyser, Material material, Parts parts, GameObject ring, ShakableCamera shaker)
+        {
             GeyserLook look = new GameObject("jato de lava").AddComponent<GeyserLook>();
             look.transform.SetParent(parent, false);
             look.transform.position = Vector3.zero;
@@ -84,6 +96,7 @@ namespace BoplMorePlayers.Maps
             look.bubbles = new LavaSpray(look.transform, "bolhas", bubble, 5, 0f, 0f, pops);
             look.drops = new LavaSpray(look.transform, "gotas", drop, 6, 58f, 0.045f, shrinks);
             look.embers = new LavaSpray(look.transform, "brasas", Brighten(material, parts.Spark), 7, 0f, 0.025f, shrinks);
+            return look;
         }
 
         private void Update()
@@ -139,7 +152,7 @@ namespace BoplMorePlayers.Maps
             if (!warned)
             {
                 rings = 0;
-                boil = LavaSounds.Play(LavaSound.Warning);
+                boil = quiet ? default : LavaSounds.Play(LavaSound.Warning);
             }
 
             if (progress * 3f >= rings)
@@ -180,7 +193,7 @@ namespace BoplMorePlayers.Maps
 
             bool falls = clock.Stage == GeyserStage.Falling;
             float width = half * (float)clock.Width;
-            float top = Mathf.Max(Foot + swell, (float)Constants.WATER_HEIGHT + (float)(LavaGeyser.FullHeight * clock.Height));
+            float top = Mathf.Max(Foot + swell, (float)LavaWater.Base + (float)(LavaGeyser.FullHeight * clock.Height));
             run += (falls ? Mathf.Lerp(48f, -34f, progress) : 48f) * seconds;
             ShowColumn(top, width, falls ? Color.Lerp(Color.white, new Color(0.82f, 0.46f, 0.36f), progress * progress) : Color.white);
 
@@ -207,12 +220,12 @@ namespace BoplMorePlayers.Maps
         private void Burst()
         {
             LavaSounds.Stop(boil);
-            roar = LavaSounds.Play(LavaSound.Burst);
+            roar = quiet ? default : LavaSounds.Play(LavaSound.Burst);
 
             // O jato leva as bolhas embora.
             bubbles.Clear();
             OpenRing(1.3f);
-            shaker.AddTrauma(0.4f);
+            shaker.AddTrauma(quiet ? 0f : 0.4f);
             for (int i = 0; i < 44; i++)
             {
                 ThrowFromFoot(Between(14f, 40f), DropSize());

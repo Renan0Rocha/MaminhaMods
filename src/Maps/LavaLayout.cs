@@ -1,3 +1,4 @@
+using System.Linq;
 using BoplFixedMath;
 
 namespace BoplMorePlayers.Maps
@@ -45,13 +46,66 @@ namespace BoplMorePlayers.Maps
         // Por onde passeia, ou nulo.
         public readonly DriftPlan Drift;
 
-        public LavaMotion(int rock, bool leans = false, DivePlan dive = null, DriftPlan drift = null)
+        // Em volta de que ponto gira, ou nulo.
+        public readonly OrbitPlan Orbit;
+
+        // Até onde cai, em centésimos, quando racha com quem está nela. Zero se é firme.
+        public readonly int Crumbles;
+
+        // Como incha e murcha, ou nulo.
+        public readonly SwellPlan Swell;
+
+        // Para que lado a superfície leva quem está nela.
+        public readonly BeltWay Belt;
+
+        // Joga para o alto quem fica nela.
+        public readonly bool Launches;
+
+        // Gira em volta de si mesma.
+        public readonly bool Spins;
+
+        public LavaMotion(int rock, bool leans = false, DivePlan dive = null, DriftPlan drift = null, OrbitPlan orbit = null,
+            int crumbles = 0, SwellPlan swell = null, BeltWay belt = BeltWay.Still, bool launches = false, bool spins = false)
         {
+            Orbit = orbit;
+            Crumbles = crumbles;
+            Swell = swell;
+            Belt = belt;
+            Launches = launches;
+            Spins = spins;
             Drift = drift;
             Rock = rock;
             Leans = leans;
             Dive = dive;
         }
+    }
+
+    internal enum BeltWay
+    {
+        Still,
+        Left,
+        Right,
+    }
+
+    // O que há no mapa além da lava. Em todos, menos em Vents e em Curtain, sai também o gêiser sorteado.
+    internal enum LavaHazard
+    {
+        None,
+
+        // A lava sobe e desce.
+        Tide,
+
+        // Vapor que levanta, no lugar do gêiser.
+        Vents,
+
+        // Gêiseres em fila, no lugar do sorteado.
+        Curtain,
+
+        // Bolas de lava que caem do céu.
+        Rain,
+
+        // Quedas de lava que dividem o mapa.
+        Falls,
     }
 
     // Um mapa de lava: onde fica cada pedra e onde nasce cada time.
@@ -68,6 +122,18 @@ namespace BoplMorePlayers.Maps
 
         // As pedras que não ficam paradas.
         public readonly LavaMotion[] Motions;
+
+        public LavaHazard Hazard { get; set; }
+
+        // As duas pedras que são os pratos de uma balança, ou nulo.
+        public int[] Pans { get; set; }
+
+        // A maior largura que a pedra chega a ter.
+        public Fix WidestOf(int rock)
+        {
+            LavaMotion motion = Motions.FirstOrDefault(motion => motion.Rock == rock && motion.Swell != null);
+            return motion != null ? motion.Swell.Widest : Rocks[rock].HalfWidth;
+        }
 
         public LavaMap(string name, LavaRock[] rocks, Vec2[] spawns, params LavaMotion[] motions)
         {
@@ -279,7 +345,7 @@ namespace BoplMorePlayers.Maps
             new LavaMotion(6, drift: new DriftPlan(0, 1000, 300)),
             new LavaMotion(7, drift: new DriftPlan(0, -650, 360)));
 
-        public static readonly LavaMap[] Maps = { Islands, Volcano, Columns, Bridge, Crater, Archipelago };
+        public static readonly LavaMap[] Maps = new[] { Islands, Volcano, Columns, Bridge, Crater, Archipelago }.Concat(LavaMoreMaps.Create()).ToArray();
 
         internal static Fix Hundredths(int value) => (Fix)(long)value / (Fix)100L;
 

@@ -12,11 +12,11 @@ namespace BoplMorePlayers.Maps
     {
         // Altura do horizonte na tela, e quanto abaixo dele as plataformas tocam a lava.
         public const float Horizon = 2.25f;
-        private const float Shore = 13.45f;
+        internal const float Shore = 13.45f;
 
         // Placas por unidade de largura e por unidade de fundo, medidas na linha das plataformas: cada uma tem ali uns 5 x 1,2.
-        private const float Across = 2.7f;
-        private const float Away = 150f;
+        internal const float Across = 2.7f;
+        internal const float Away = 150f;
 
         private const float Nearest = 26f;
         private const float Farthest = 0.12f;
