@@ -11,8 +11,8 @@ using UnityEngine.SceneManagement;
 namespace BoplLocalMultiplayer
 {
     // Uma pessoa de verdade contra robôs (RockBot), todos nesta cópia, pelo caminho do LOCAL. Os robôs entram na sala, escolhem
-    // e ficam prontos sozinhos; a partida só começa com a pessoa dentro, e quem começa é ela. Com Levels, toda rodada abre o
-    // primeiro nível da lista, no lugar do sorteio.
+    // e ficam prontos sozinhos; a partida só começa com a pessoa dentro, e quem começa é ela. Com Levels, as rodadas abrem os
+    // níveis da lista, um depois do outro, no lugar do sorteio.
     internal sealed class HandMatch : MonoBehaviour
     {
         private const int FirstLevelScene = 6;
@@ -37,6 +37,8 @@ namespace BoplLocalMultiplayer
         private float secondsInScene;
         private float secondsPaused;
         private float nextSeat;
+        private static int levelsOpened;
+
         private int round;
         private bool openedRoom;
         private bool wroteScore;
@@ -57,9 +59,12 @@ namespace BoplLocalMultiplayer
             if (TestSettings.Levels.Length > 0)
             {
                 harmony.PatchAll(typeof(FirstLevelPatch));
-                harmony.PatchAll(typeof(SameLevelPatch));
+                harmony.PatchAll(typeof(NextLevelPatch));
             }
         }
+
+        // Com uma fase só em Levels, toda rodada é nela; com várias, uma depois da outra.
+        internal static int LevelNow => TestSettings.Levels[levelsOpened % TestSettings.Levels.Length];
 
         internal static bool IsRobot(Player player) => !player.UsesKeyboardAndMouse && robots.Any(robot => robot.Pad == player.inputDevice);
 
@@ -321,19 +326,21 @@ namespace BoplLocalMultiplayer
 
             public static void Open(string scene)
             {
-                GameSession.SetCurrentLevel((byte)TestSettings.Levels[0]);
+                levelsOpened = 0;
+                GameSession.SetCurrentLevel((byte)LevelNow);
                 GameSessionHandler.LoadNextLevelScene();
             }
         }
 
         // Por último: o mod também mexe no sorteio, para dar a vez ao mapa de lava.
         [HarmonyPatch(typeof(GameSession), nameof(GameSession.RandomBagLevel))]
-        private static class SameLevelPatch
+        private static class NextLevelPatch
         {
             [HarmonyPriority(Priority.Last)]
             private static void Postfix(ref int __result)
             {
-                __result = TestSettings.Levels[0];
+                levelsOpened++;
+                __result = LevelNow;
                 GameSession.currentLevel = (byte)__result;
             }
         }

@@ -35,6 +35,16 @@ namespace BoplMorePlayers.Maps
         // Do alto até ficar toda coberta.
         public readonly Fix Deepest;
 
+        // Depois de descer, não volta mais.
+        public readonly bool Once;
+
+        // Afunda uma vez só e fica lá.
+        public DivePlan(int firstWait, int sinking, int deepest)
+            : this(firstWait, 1, sinking, 1, 1, deepest)
+        {
+            Once = true;
+        }
+
         public DivePlan(int firstWait, int wait, int sinking, int under, int rising, int deepest)
         {
             FirstWaitTicks = firstWait;
@@ -94,6 +104,11 @@ namespace BoplMorePlayers.Maps
             }
 
             if (noRound && Stage == DiveStage.Sinking)
+            {
+                return;
+            }
+
+            if (plan.Once && Stage == DiveStage.Under)
             {
                 return;
             }

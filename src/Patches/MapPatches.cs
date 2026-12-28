@@ -30,6 +30,7 @@ namespace BoplMorePlayers.Patches
             {
                 GameSession.currentLevel = (byte)LavaLevel.Turn.Level;
                 __result = LavaLevel.Turn.Level;
+                LavaLook.PrepareRocks(LavaLayout.Maps[__result - LavaLevel.First]);
             }
 
             LavaLevel.Turn.Came(__result, GameSession.playedLevelsBag);
@@ -40,7 +41,14 @@ namespace BoplMorePlayers.Patches
     [HarmonyPatch(typeof(GameSession), nameof(GameSession.SetCurrentLevel))]
     internal static class LavaCamePatch
     {
-        private static void Postfix(byte nextLevel) => LavaLevel.Turn?.Came(nextLevel, GameSession.playedLevelsBag);
+        private static void Postfix(byte nextLevel)
+        {
+            LavaLevel.Turn?.Came(nextLevel, GameSession.playedLevelsBag);
+            if (LavaLevel.IsLava(nextLevel))
+            {
+                LavaLook.PrepareRocks(LavaLayout.Maps[nextLevel - LavaLevel.First]);
+            }
+        }
     }
 
     // A fase do mod não tem cena própria: LoadNextLevelScene passa a perguntar ao mod qual abrir.
