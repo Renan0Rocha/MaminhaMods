@@ -31,7 +31,20 @@ em versões diferentes não entra na mesma sala. O que mudou em cada uma está n
 - Um mapa novo, de lava, com um gêiser que avisa 1 segundo antes e mata quem estiver em cima. Ele sai uma vez em cada partida, em
   uma rodada surpresa entre a 2ª e a 10ª.
 
-Com 4 pessoas ou menos, fora o mapa de lava, a partida funciona como no original. Se algo não der certo, veja o
+## Tempestade
+
+Vale também em partidas locais. A partir do quinto segundo, cada personagem acumula exposição nos 25% superiores da arena,
+medidos entre a água e o teto do mapa. A nuvem aparece com 6 segundos de exposição, solta faíscas com 8 e trava a mira com 9.
+O raio cai com 10. Saia de lado no último segundo para esquivar. Descer por 3 segundos zera o contador, trocar de bloco no alto não.
+
+O primeiro e o segundo raios empurram para baixo. A partir do terceiro, a descarga mata qualquer personagem desprotegido
+no caminho. O intervalo entre raios é de 5 segundos e cai para 2 depois de um minuto de rodada. Parar o tempo pausa a tempestade.
+
+O primeiro bloco no caminho protege quem está embaixo. Ele quebra com 3 impactos, ou 2 se encolhido e 4 se ampliado.
+O dano desaparece após 15 segundos sem novos impactos. Um ímã puxando pode desviar o raio e um buraco negro pode absorvê-lo.
+Granadas lançadas, minas, fumaça inflamável e motores podem ser atingidos.
+
+Se algo não der certo, veja o
 [AJUDA.md](AJUDA.md).
 
 ## Para quem programa
@@ -50,6 +63,10 @@ de verdade precisa estar fechado:
 dotnet build tests\LocalMultiplayer -c Release
 .\tests\LocalMultiplayer\rodar.ps1 -Copias 5 -Pasta C:\Temp\bopl-teste
 ```
+
+Para testar os raios, acrescente `-Parados -Rodadas 1 -Copias 2 -Camper` ao simulador, substituindo o número de cópias.
+O primeiro robô fica suspenso no alto. Use `-Tempestade` no lugar de `-Camper` para expor todos desde o chão.
+Com `-ComJanela 0`, a primeira cópia fotografa o aviso, o raio e o dano na plataforma.
 
 Para jogar você mesmo contra 7 robôs, no mapa de lava, compile os dois e dê dois cliques em `tests\LocalMultiplayer\jogar.cmd`. Ele
 usa a DLL recém-compilada, e não a que está instalada.

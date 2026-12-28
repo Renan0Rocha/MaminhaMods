@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Lightning targets players who linger in the top quarter of the arena. Dodge after the aim locks or take cover.
+- The first two strikes push players down. Later strikes kill. Platforms crack and eventually break.
+
 ## 0.5.0
 
 First version on Thunderstore.

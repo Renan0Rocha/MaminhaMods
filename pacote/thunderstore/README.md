@@ -12,12 +12,16 @@ Bopl Battle with up to **8 players**, online through Steam invites or on the sam
 - **A lava map**, with a geyser that bubbles for one second and then kills anyone above it. It shows up once per match, in a surprise
   round between the 2nd and the 10th.
 
-Made for Bopl Battle 2.5.1. With 4 players or fewer, everything but the lava map works as in the original.
+- **Lightning storms.** Starting five seconds into the round, spending ten seconds in the top quarter of the arena attracts
+  lightning. Dodge in the last second or drop below the danger zone for three seconds to reset. The first two strikes push
+  you down. Later strikes kill. Platforms block the bolt but break after repeated hits.
+
+Made for Bopl Battle 2.5.1.
 
 ## How to play
 
 **Everyone in the lobby needs this mod, in the same version.** The bottom right corner of the main menu shows yours, for example
-`2.5.1 + BoplMorePlayers 0.5.0`.
+`2.5.1 + BoplMorePlayers 0.6.0`.
 
 - **Online:** start the game from the mod manager first, then invite your friends or accept an invite through Steam. If you accept an
   invite with the game closed, Steam opens it without mods.
