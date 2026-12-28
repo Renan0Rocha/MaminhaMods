@@ -20,7 +20,10 @@ namespace BoplMorePlayers.Maps
         private const int LavaLayer = 31;
 
         private static Task<Pictures> drawing;
-        private static Sprite[] rocks;
+
+        // As pedras de cada mapa, na ordem de LavaLayout.Maps. Só vão para a placa de vídeo quando o mapa abre pela primeira vez.
+        private static Picture[][] rockPictures;
+        private static Sprite[][] rocks;
         private static Sprite sky;
         private static Sprite shore;
         private static Texture2D molten;
@@ -48,20 +51,27 @@ namespace BoplMorePlayers.Maps
                 drawing = null;
             }
 
+            int map = Array.IndexOf(LavaLayout.Maps, LavaLevel.Map);
+            if (rocks[map] == null)
+            {
+                rocks[map] = rockPictures[map].Select(picture => ToSprite(picture, RockDetail)).ToArray();
+                rockPictures[map] = null;
+            }
+
             long waited = watch.ElapsedMilliseconds;
             StickyRoundedRectangle[] grounds = session.Level.transform.root.GetComponentsInChildren<StickyRoundedRectangle>();
             for (int i = 0; i < grounds.Length; i++)
             {
-                Dress(grounds[i], rocks[i]);
+                Dress(grounds[i], rocks[map][i]);
             }
 
             Material material = PaintSky();
             PourLava(material);
             Transform background = Find<Transform>("BG");
-            LavaShore.Create(background, grounds, shore);
+            LavaShore.Create(background, grounds, LavaLevel.Map.Rocks, shore);
             LavaSparks.Create(background, material, spark);
             GeyserLook.Create(background, session, material, geyser);
-            Plugin.Log.LogInfo($"Mapa de lava aberto em {watch.ElapsedMilliseconds} ms, {waited} ms deles com os desenhos.");
+            Plugin.Log.LogInfo($"Mapa de lava {LavaLevel.Map.Name} aberto em {watch.ElapsedMilliseconds} ms, {waited} ms deles com os desenhos.");
         }
 
         // Troca só o desenho. O material fica, porque é ele que mostra a gosma e é a ele que a plataforma volta depois de tremer.
@@ -157,7 +167,8 @@ namespace BoplMorePlayers.Maps
                 Beam = ToSprite(pictures.GeyserBeam, pictures.GeyserBeam.Width),
                 Glow = ToSprite(pictures.GeyserGlow, pictures.GeyserGlow.Width),
             };
-            rocks = pictures.Rocks.Select(picture => ToSprite(picture, RockDetail)).ToArray();
+            rockPictures = pictures.Rocks;
+            rocks = new Sprite[rockPictures.Length][];
         }
 
         // As pontas são a parte que não se repete quando o desenho é esticado para os lados.
@@ -187,7 +198,7 @@ namespace BoplMorePlayers.Maps
 
         private sealed class Pictures
         {
-            public readonly Picture[] Rocks;
+            public readonly Picture[][] Rocks;
             public readonly Picture Sky;
             public readonly Picture Molten;
             public readonly Picture Crust;
@@ -204,8 +215,10 @@ namespace BoplMorePlayers.Maps
             public Pictures()
             {
                 var watch = Stopwatch.StartNew();
-                Rocks = LavaLayout.Rocks
-                    .Select((rock, i) => RockArt.Draw((float)rock.HalfWidth, (float)rock.HalfHeight, (float)rock.Radius, RockDetail, 11 + i))
+                Rocks = LavaLayout.Maps
+                    .Select(map => map.Rocks
+                        .Select((rock, i) => RockArt.Draw((float)rock.HalfWidth, (float)rock.HalfHeight, (float)rock.Radius, RockDetail, 11 + i))
+                        .ToArray())
                     .ToArray();
                 Sky = SkyArt.Draw(SkyDetail, 5);
                 Molten = LavaArt.DrawMolten(3);

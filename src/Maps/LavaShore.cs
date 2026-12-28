@@ -9,14 +9,14 @@ namespace BoplMorePlayers.Maps
     {
         private Contact[] contacts;
 
-        public static void Create(Transform parent, StickyRoundedRectangle[] grounds, Sprite glow)
+        public static void Create(Transform parent, StickyRoundedRectangle[] grounds, LavaRock[] rocks, Sprite glow)
         {
             var shore = new GameObject("beira da lava").AddComponent<LavaShore>();
             shore.transform.SetParent(parent, false);
             shore.contacts = new Contact[grounds.Length];
             for (int i = 0; i < grounds.Length; i++)
             {
-                shore.contacts[i] = new Contact(shore.transform, grounds[i].GetComponent<SpriteRenderer>(), LavaLayout.Rocks[i], glow);
+                shore.contacts[i] = new Contact(shore.transform, grounds[i].GetComponent<SpriteRenderer>(), rocks[i], glow);
             }
         }
 

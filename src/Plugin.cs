@@ -168,6 +168,7 @@ namespace BoplMorePlayers
             if (ApplyPatchGroup("mapas",
                     typeof(LevelDrawPatch),
                     typeof(LavaTurnPatch),
+                    typeof(LavaCamePatch),
                     typeof(LevelScenePatch),
                     typeof(BuildLavaLevelPatch)))
             {

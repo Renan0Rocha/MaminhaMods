@@ -5,11 +5,12 @@ using UnityEngine.SceneManagement;
 
 namespace BoplMorePlayers.Maps
 {
-    // O mapa de lava é uma fase a mais, depois das do jogo. Não dá para acrescentar uma cena a um jogo pronto, então ele abre a
-    // cena de uma fase do jogo e, antes de a partida ler as plataformas, muda o lugar, o tamanho e o peso de cada uma.
+    // Os mapas de lava (LavaLayout.Maps) são fases a mais, depois das do jogo. Não dá para acrescentar uma cena a um jogo pronto, então
+    // eles abrem a cena de uma fase do jogo e, antes de a partida ler as plataformas, mudam o lugar, o tamanho e o peso de cada uma.
     //
-    // Cair na lava mata sem nenhuma regra nova: ela fica exatamente onde era a água. A novidade é o gêiser (LavaGeyser). Aqui só há
-    // o que entra na simulação; a aparência fica em LavaLook, que não pode mudar nada daqui.
+    // Cair na lava mata sem nenhuma regra nova: ela fica exatamente onde era a água. As novidades são o gêiser
+    // (LavaGeyser) e as pedras que se mexem (LavaMover). Aqui só há o que entra na simulação; a aparência fica em LavaLook, que não pode
+    // mudar nada daqui.
     public static class LavaLevel
     {
         private const int FirstLevelScene = 6;
@@ -17,21 +18,32 @@ namespace BoplMorePlayers.Maps
         // A fase "e 21": 8 plataformas soltas sobre a água, sem caminho nem órbita.
         private const byte BaseLevel = 84;
 
-        internal static int Number => SceneManager.sceneCountInBuildSettings - FirstLevelScene;
+        // O número da primeira fase de lava; as outras vêm logo depois dela.
+        internal static int First => SceneManager.sceneCountInBuildSettings - FirstLevelScene;
 
-        internal static bool IsCurrent => GameSession.CurrentLevel() == Number;
+        // Quantas fases há com as do mod.
+        internal static int Count => First + LavaLayout.Maps.Length;
+
+        internal static bool IsCurrent => IsLava(GameSession.CurrentLevel());
 
         // Desta partida.
         internal static LavaTurn Turn;
 
-        private static bool opened;
+        // O mapa da rodada em andamento, ou nulo se ela não é na lava.
+        internal static LavaMap Map { get; private set; }
 
         // A rodada em andamento é na lava. Não é o mesmo que IsCurrent: quando a rodada acaba, o número já é o da próxima fase. E o
         // tutorial, que não é uma fase, também tem água.
-        internal static bool IsOpen => opened && SceneManager.GetActiveScene().buildIndex == FirstLevelScene + BaseLevel;
+        internal static bool IsOpen => Map != null && SceneManager.GetActiveScene().buildIndex == FirstLevelScene + BaseLevel;
 
         // Chamado quando qualquer fase abre.
-        internal static bool Open() => opened = IsCurrent;
+        internal static bool Open()
+        {
+            Map = IsCurrent ? LavaLayout.Maps[GameSession.CurrentLevel() - First] : null;
+            return Map != null;
+        }
+
+        internal static bool IsLava(int level) => level >= First && level < Count;
 
         // Público porque o IL do jogo passa a chamar este método no lugar de GameSession.CurrentLevel (LevelScenePatch).
         public static byte SceneLevel() => IsCurrent ? BaseLevel : GameSession.CurrentLevel();
@@ -39,7 +51,7 @@ namespace BoplMorePlayers.Maps
         internal static void Build(GameSessionHandler session)
         {
             StickyRoundedRectangle[] grounds = session.Level.transform.root.GetComponentsInChildren<StickyRoundedRectangle>();
-            string[] expected = LavaLayout.Rocks.Select(rock => rock.SceneName).ToArray();
+            string[] expected = LavaLayout.ScenePlatforms;
             string[] found = grounds.Select(ground => ground.name).ToArray();
             if (!found.SequenceEqual(expected))
             {
@@ -50,11 +62,15 @@ namespace BoplMorePlayers.Maps
 
             for (int i = 0; i < grounds.Length; i++)
             {
-                Place(grounds[i], LavaLayout.Rocks[i]);
+                Place(grounds[i], Map.Rocks[i]);
             }
 
-            session.teamSpawns = (Vec2[])LavaLayout.Spawns.Clone();
+            session.teamSpawns = (Vec2[])Map.Spawns.Clone();
             LavaGeyser.Create(session.Level.transform.root);
+            foreach (LavaMotion motion in Map.Motions)
+            {
+                LavaMover.Create(session.Level.transform.root, grounds[motion.Rock], motion);
+            }
         }
 
         // A Unity não garante a ordem em que os componentes acordam: muda o valor guardado na cena e o que já foi lido dela.
