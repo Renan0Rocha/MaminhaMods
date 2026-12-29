@@ -19,6 +19,9 @@ namespace BoplLocalMultiplayer
 
         private static readonly Dictionary<string, int[]> uses = new Dictionary<string, int[]>();
         private static BotBrain[] brains;
+        // -Jogadores 2 -Habilidades "Great Shield,Bow" -Rodadas 2 compara frente e costas.
+        private static readonly bool Duel = TestSettings.Abilities.Length == 2 && PlayerCount == 2;
+        private static int duelRound;
 
         private static int PlayerCount => int.Parse(System.Environment.GetEnvironmentVariable("BMPH_PLAYERS") ?? "8");
 
@@ -36,7 +39,7 @@ namespace BoplLocalMultiplayer
             Application.targetFrameRate = -1;
 
             int abilityCount = SteamManager.instance.abilityIcons.sprites.Count - 1;
-            int total = abilityCount * TestSettings.Rounds;
+            int total = Duel ? TestSettings.Rounds : abilityCount * TestSettings.Rounds;
             for (int round = TestSettings.Index; round < total; round += TestSettings.Count)
             {
                 yield return RunRound(round, 1 + round % abilityCount, abilityCount);
@@ -52,14 +55,18 @@ namespace BoplLocalMultiplayer
             var random = new System.Random(round * 7919 + 17);
             PlayerColors colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First();
             var players = new List<Player>();
+            duelRound = round;
+            if (Duel) previousHit = "";
             for (int i = 0; i < PlayerCount; i++)
             {
+                if (Duel) ability = SteamManager.instance.abilityIcons.IndexOf(TestSettings.Abilities[i]);
+                if (ability < 1) throw new System.ArgumentException(TestSettings.Abilities[i]);
                 players.Add(CharacterSelectHandler_online.InitPlayer(i + 1, (byte)(i % colors.Length), (byte)i, (byte)ability,
                     (byte)random.Next(1, abilityCount + 1), (byte)random.Next(1, abilityCount + 1), 3, colors));
             }
 
             brains = players.Select(player => new BotBrain(round * 101 + player.Id)).ToArray();
-            int level = levels[round % levels.Length];
+            int level = Duel ? 0 : levels[round % levels.Length];
             HarnessPlugin.Log.LogInfo($"[arena] rodada {round}, nível {level}: {players[0].Abilities[0].name}");
 
             Time.timeScale = 1f;
@@ -79,11 +86,17 @@ namespace BoplLocalMultiplayer
             yield return null;
             yield return null;
 
-            Time.timeScale = 10f;
+            Time.timeScale = Duel ? 3f : 10f;
+            bool captured = false;
             float deadline = Time.realtimeSinceStartup + 20f;
-            while ((float)Updater.SimTimeSinceLevelLoaded < RoundSeconds && Time.realtimeSinceStartup < deadline
+            while ((float)Updater.SimTimeSinceLevelLoaded < (Duel ? 12 : RoundSeconds) && Time.realtimeSinceStartup < deadline
                    && ((float)Updater.SimTimeSinceLevelLoaded < 2f || !GameSessionHandler.HasGameEnded()))
             {
+                if (Duel && !captured && (float)Updater.SimTimeSinceLevelLoaded > 8.6f)
+                {
+                    captured = true;
+                    HarnessPlugin.Screenshot("duelo" + round);
+                }
                 yield return null;
             }
 
@@ -106,9 +119,34 @@ namespace BoplLocalMultiplayer
                 for (int i = 0; i < players.Count && i < brains.Length; i++)
                 {
                     var input = new InputPacket();
-                    brains[i].Decide(players[i], ref input);
+                    if (Duel)
+                    {
+                        float t = (float)Updater.SimTimeSinceLevelLoaded;
+                        players[i].UsesKeyboardAndMouse = true;
+                        Vec2 aim = players[1-i].Position - players[i].Position;
+                        if (i == 0 && duelRound % 2 == 1) aim = -aim;
+                        input.joystickAngle = Player.InputProfile.JoyStickAngleByteFromVector(Vec2.NormalizedSafe(aim));
+                        input.ab1 = i == 0 ? t >= 8 && t < 8.3f : t >= 8.1f && t < 8.85f;
+                    }
+                    else brains[i].Decide(players[i], ref input);
                     players[i].OverrideInputWithNetworkInput(input);
                 }
+            }
+        }
+
+        private static string previousHit;
+
+        [HarmonyPatch(typeof(PlayerCollision), nameof(PlayerCollision.KillPlayerOnCollision))]
+        internal static class HitPatch
+        {
+            private static void Postfix(PlayerCollision __instance, CollisionInformation collision, bool __result, bool __runOriginal)
+            {
+                if (!Duel || __instance.GetPlayerId() != 1 || collision.colliderPP.fixTrans == null) return;
+                if (__runOriginal && !__result) return;
+                string hit = collision.colliderPP.fixTrans.name + (__result ? " matou" : " bloqueado");
+                if (previousHit == hit) return;
+                previousHit = hit;
+                HarnessPlugin.Log.LogInfo($"[duelo] rodada {duelRound}, {hit} em {(float)Updater.SimTimeSinceLevelLoaded:F2}s");
             }
         }
 
@@ -118,6 +156,7 @@ namespace BoplLocalMultiplayer
             private static void Prefix(SlimeController __instance, int abilityIndex)
             {
                 string name = __instance.abilities[abilityIndex] == null ? "?" : __instance.abilities[abilityIndex].name.Replace("(Clone)", "");
+                if (Duel) HarnessPlugin.Log.LogInfo($"[duelo] {name} em {__instance.body.position}");
                 if (!uses.TryGetValue(name, out int[] byPlayer))
                 {
                     uses[name] = byPlayer = new int[9];

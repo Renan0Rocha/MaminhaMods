@@ -1,5 +1,13 @@
 # O que mudou em cada versão
 
+## 0.10.0 (em teste)
+
+Escudão acompanha a mira por 2 segundos. Cuidado com as costas!
+
+- Escolha a nova habilidade no fim da lista. A defesa cobre 120° e recarrega em 6 segundos.
+- O arco brilha ao defender. Abertura, impacto e recolhimento têm sons diferentes.
+- Usar outra habilidade interrompe a defesa. A lava e a tempestade atravessam o escudo.
+
 ## 0.9.0 (28/12/2026)
 
 O segundo raio já mata. A nuvem vermelha com caveira avisa quando há perigo.
