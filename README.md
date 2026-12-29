@@ -1,26 +1,35 @@
-# BoplMorePlayers
+# MaminhaMods
 
-Bopl Battle com até **8 pessoas**, online ou no mesmo PC. O jogo original para em 4.
+Jogue **Bopl Battle 2.5.1 com até 8 pessoas** no mesmo PC ou por convite da Steam. Escolha entre 8 cores de time
+e enfrente a tempestade elétrica e 26 mapas de lava.
 
-*English: BepInEx mod for Bopl Battle 2.5.1 that raises the player limit from 4 to 8, both online (Steam invites) and on the
-same PC, and adds 26 lava maps. Close the game, download the ZIP below and double-click `Instalar` inside it. Everyone in the room
-needs the mod, in the same version; new versions show up as a button in the main menu.*
+[Baixar para Windows](https://github.com/Renan0Rocha/MaminhaMods/releases/latest/download/BoplMorePlayers.zip) ·
+[Histórico de versões](CHANGELOG.md) · [Ajuda](AJUDA.md) · [English](pacote/thunderstore/README.md)
+
+O repositório mudou de nome. O jogo, o instalador e o Thunderstore ainda identificam o mod como **BoplMorePlayers**.
+Todos na sala precisam da mesma versão.
 
 ![Oito pessoas em uma partida](docs/partida.jpg)
 
 ## Instalar
 
 1. Feche o jogo.
-2. Baixe o **[BoplMorePlayers.zip](../../releases/latest/download/BoplMorePlayers.zip)** e abra-o.
-3. Dê dois cliques em **Instalar**. O Windows pode avisar que não conhece o arquivo: ele não tem assinatura digital, que é paga.
+2. Baixe e extraia o [BoplMorePlayers.zip](https://github.com/Renan0Rocha/MaminhaMods/releases/latest/download/BoplMorePlayers.zip).
+3. Abra **Instalar.msi**. O instalador não tem assinatura digital e o Windows pode exibir um aviso.
 4. Abra o jogo pela Steam. No canto inferior direito do menu aparece `2.5.1 + BoplMorePlayers` e a versão.
 
 Para jogar online, todos da sala precisam do mod. Para tirar, feche o jogo e abra o **Desinstalar**, que vem no mesmo ZIP.
 
 ## Atualizar
 
-Quando sai uma versão nova, aparece o botão **ATUALIZAR** no menu do jogo. Clique, espere baixar e abra o jogo de novo. Quem está
-em versões diferentes não entra na mesma sala. O que mudou em cada uma está no [CHANGELOG.md](CHANGELOG.md).
+**Já usava a versão 0.8.0 ou anterior?** O atualizador antigo procura o endereço anterior do GitHub. Quando a 0.9.0
+estiver publicada, instale pelo ZIP novo uma vez para voltar a receber avisos.
+
+Na edição do GitHub a partir da 0.9.0, clique em **Novidades** acima da versão, no canto inferior direito do menu,
+para ler os três últimos resumos. Quando houver uma versão nova, clique em **Atualizar**, espere o download,
+clique em **Fechar o jogo** e abra-o outra vez pela Steam.
+
+Se usa o Thunderstore, atualize pelo gerenciador de mods.
 
 ## O que muda no jogo
 
@@ -37,8 +46,10 @@ Vale também em partidas locais. A partir do quinto segundo, cada personagem acu
 medidos entre a água e o teto do mapa. A nuvem aparece com 6 segundos de exposição, solta faíscas com 8 e trava a mira com 9.
 O raio cai com 10. Saia de lado no último segundo para esquivar. Descer por 3 segundos zera o contador, trocar de bloco no alto não.
 
-O primeiro e o segundo raios empurram para baixo. A partir do terceiro, a descarga mata qualquer personagem desprotegido
-no caminho. O intervalo entre raios é de 5 segundos e cai para 2 depois de um minuto de rodada. Parar o tempo pausa a tempestade.
+A nuvem azul de olhos amarelos avisa que o primeiro raio vai empurrar para baixo. A nuvem vermelha com uma caveira
+avisa que o próximo raio mata. Isso vale a partir do segundo raio da sequência, mesmo se você desviou do primeiro.
+Qualquer personagem desprotegido no caminho pode ser atingido. O intervalo entre raios é de 5 segundos e cai para 2
+depois de um minuto de rodada. Parar o tempo pausa a tempestade.
 
 O primeiro bloco no caminho protege quem está embaixo. Ele quebra com 3 impactos, ou 2 se encolhido e 4 se ampliado.
 O dano desaparece após 15 segundos sem novos impactos. Um ímã puxando pode desviar o raio e um buraco negro pode absorvê-lo.
@@ -49,11 +60,11 @@ Se algo não der certo, veja o
 
 ## Para quem programa
 
-O mod é um plugin de BepInEx 5 em C#, com patches de Harmony. Para compilar, é preciso ter o jogo instalado e o SDK do .NET:
+O mod usa BepInEx 5 e Harmony. Para compilar e testar, instale o Bopl Battle e o SDK do .NET 10.
 
 ```powershell
-dotnet build src -c Release
-dotnet test tests\BoplMorePlayers.Tests
+dotnet build src -c Release -p:BoplProfile=none
+dotnet test tests\BoplMorePlayers.Tests -p:BoplProfile=none
 ```
 
 Para testar uma partida online sem a Steam, o simulador abre várias cópias do jogo no mesmo PC, cada uma com um robô jogando. O jogo
@@ -66,16 +77,28 @@ dotnet build tests\LocalMultiplayer -c Release
 
 Para testar os raios, acrescente `-Parados -Rodadas 1 -Copias 2 -Camper` ao simulador, substituindo o número de cópias.
 O primeiro robô fica suspenso no alto. Use `-Tempestade` no lugar de `-Camper` para expor todos desde o chão.
-Com `-ComJanela 0`, a primeira cópia fotografa o aviso, o raio e o dano na plataforma.
+Com `-ComJanela 0`, a primeira cópia fotografa as duas nuvens, a trava de mira e os impactos.
+
+Para ouvir os efeitos dentro do jogo, compile o mod e o simulador e rode o comando abaixo. Entre na vaga livre,
+escolha suas habilidades e comece a rodada. Um robô fica suspenso no centro da arena. Sem interferência, ele recebe
+o primeiro raio aos 15 segundos e o segundo aos 20. O volume segue os efeitos sonoros do jogo.
+
+```powershell
+.\tests\LocalMultiplayer\rodar.ps1 -Modo jogar -Copias 1 -Niveis 0 -Robos 1 -Camper -Parados -Pasta ".\logs\raios-$([guid]::NewGuid())"
+```
 
 Para jogar você mesmo contra 7 robôs, no mapa de lava, compile os dois e dê dois cliques em `tests\LocalMultiplayer\jogar.cmd`. Ele
 usa a DLL recém-compilada, e não a que está instalada.
 
-Para publicar uma versão:
+## Publicar uma versão
+
+O script local usa o GitHub CLI (`gh auth login`), as DLLs do jogo e o BepInExPack 5.4.2305 do cache do Thunderstore.
+Confira a prévia do menu com `-Modo atualizar -Endereco previa -Copias 1 -ComJanela 0` no simulador.
 
 1. Mude a constante `Version` em `src\Plugin.cs`.
-2. Escreva no [CHANGELOG.md](CHANGELOG.md) o que mudou. A primeira frase aparece embaixo do botão ATUALIZAR e tem até 90 letras.
-3. Faça o commit e rode `.\publicar.ps1`: ele testa, monta os arquivos e publica no GitHub.
+2. Escreva no [CHANGELOG.md](CHANGELOG.md) o que mudou. A primeira linha de texto de cada versão aparece no menu e deve ter até 90 caracteres.
+3. Depois do merge, atualize a `main` local e rode `.\publicar.ps1` nela. O script testa, gera o ZIP, a DLL e o `versao.txt`,
+   publica a release do commit atual e confere o endereço usado pelo jogo.
 4. Para o Thunderstore, o site de mods da comunidade, escreva a mudança também em
    [pacote/thunderstore/CHANGELOG.md](pacote/thunderstore/CHANGELOG.md), em inglês, rode `.\pacote\thunderstore\montar.ps1` e envie o
    ZIP pela [página de envio](https://thunderstore.io/package/create/). É o mesmo mod, sem o botão ATUALIZAR: lá quem atualiza é o

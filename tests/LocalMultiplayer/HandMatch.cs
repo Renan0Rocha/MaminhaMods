@@ -252,6 +252,11 @@ namespace BoplLocalMultiplayer
 
                 foreach (Player player in players.Where(IsRobot))
                 {
+                    if (TestSettings.IdleBots)
+                    {
+                        player.OverrideInputWithNetworkInput(default);
+                        continue;
+                    }
                     if (!brains.TryGetValue(player.Id, out RockBot brain))
                     {
                         brains[player.Id] = brain = new RockBot(player, random.Next());

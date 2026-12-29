@@ -1,4 +1,4 @@
-# Ajuda do BoplMorePlayers
+# Ajuda do MaminhaMods (BoplMorePlayers)
 
 ## Mandar o mod para os amigos
 
@@ -8,7 +8,7 @@ no menu do jogo.
 ```
 BoplMorePlayers: Bopl Battle com até 8 pessoas
 Para jogar online, todos precisam instalar.
-https://github.com/Renan0Rocha/BoplMorePlayers/releases/latest/download/BoplMorePlayers.zip
+https://github.com/Renan0Rocha/MaminhaMods/releases/latest/download/BoplMorePlayers.zip
 
 1. Feche o jogo, baixe o ZIP pelo link e abra.
 2. Dê dois cliques em Instalar.
@@ -32,11 +32,12 @@ PARA: C:\Program Files (x86)\Steam\steamapps\common\Bopl Battle
 
 **"Could not join Lobby due to version mismatch"**
 Alguém está sem o mod ou com outra versão. Todos precisam ver o mesmo texto no canto do menu. Quem estiver com a versão antiga
-clica em ATUALIZAR, à direita dos botões do menu; quem não vir o texto do mod, instala.
+clica em ATUALIZAR no canto inferior direito. Quem não vir o texto do mod deve instalá-lo.
 
 **O botão ATUALIZAR não aparece, ou a atualização não dá certo**
-Ele só existe a partir da versão 0.4.0, e só aparece quando há versão nova e o jogo consegue falar com o GitHub. Baixe o ZIP de
-novo pelo link, feche o jogo e abra o Instalar: a configuração de cada um fica.
+As versões até a 0.8.0 usavam o endereço antigo do GitHub. Depois que a 0.9.0 sair, feche o jogo e instale o ZIP novo
+uma vez. O botão só aparece quando existe uma versão mais recente e o jogo consegue acessar o GitHub.
+Quem usa o Thunderstore atualiza pelo gerenciador.
 
 **O texto do mod não aparece no menu**
 Abra o jogo pela Steam, não pelo Thunderstore: por lá, ele só carrega os mods de lá. Se não resolver, abra o Instalar de

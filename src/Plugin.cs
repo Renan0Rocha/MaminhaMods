@@ -20,7 +20,7 @@ namespace BoplMorePlayers
     {
         public const string Guid = "com.renanrocha.boplmoreplayers";
         public const string Name = "BoplMorePlayers";
-        public const string Version = "0.8.0";
+        public const string Version = "0.9.0";
 
         internal static ManualLogSource Log;
 
@@ -63,14 +63,9 @@ namespace BoplMorePlayers
 #if !THUNDERSTORE
             bool checkForUpdates = Config.Bind("General", "CheckForUpdates", true,
                 "Checks GitHub for a new version of the mod when the menu opens. Nothing is downloaded unless you click.").Value;
-            if (!checkForUpdates)
-            {
-                return;
-            }
-
             try
             {
-                Updates.ModUpdate.Start(this, Info.Location);
+                Updates.ModUpdate.Start(this, Info.Location, checkForUpdates);
             }
             catch (Exception exception)
             {

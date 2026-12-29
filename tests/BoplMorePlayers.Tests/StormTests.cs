@@ -6,6 +6,56 @@ namespace BoplMorePlayers.Tests
 {
     public class StormTests
     {
+        [Theory]
+        [InlineData("Rumble", 2000)]
+        [InlineData("Charge", 2000)]
+        [InlineData("Snap", 1320)]
+        [InlineData("Crash", 3400)]
+        public void EmbeddedCuesHaveTheExpectedLengthAndHeadroom(string name, int milliseconds)
+        {
+            float[] samples = StormSamples.Read(name);
+            Assert.Equal(milliseconds * StormSamples.Rate / 1000, samples.Length);
+            Assert.InRange(samples.Max(Math.Abs), .5f, .99f);
+            Assert.InRange(samples.Average(x => x * x), .001f, .12f);
+            Assert.Equal(0f, samples[0]);
+            Assert.Equal(0f, samples[^1]);
+        }
+
+        [Theory]
+        [InlineData(0, 900, 1200)]
+        [InlineData(3600, 4200, 4320)]
+        public void FirstBoltPushesThenTheNextWarningIsLethal(int start, int first, int second)
+        {
+            var clock = new StormClock();
+            var rock = new StormDamage();
+            for (int t = start + 1; t <= second; ++t)
+            {
+                bool fired = clock.Step(t, true);
+                Assert.Equal(t == first || t == second, fired);
+                if (t == first - 60 || t == second - 60)
+                {
+                    Assert.True(clock.Cloud && clock.Locked);
+                    Assert.Equal(t == second - 60, clock.NextIsLethal);
+                }
+                if (!fired) continue;
+                Assert.Equal(t == second, StormClock.IsLethal(clock.Strikes));
+                Assert.False(rock.Hit(t, 3));
+            }
+            Assert.True(StormClock.IsLethal(3));
+        }
+
+        [Fact]
+        public void ThreeSecondsOfSafetyResetTheLethalWarning()
+        {
+            var clock = new StormClock();
+            for (int t = 1; t <= 1079; t++) clock.Step(t, t <= 900);
+            Assert.True(clock.NextIsLethal);
+            clock.Step(1080, false);
+            Assert.False(clock.NextIsLethal);
+            for (int t = 1081; t <= 1680; t++) Assert.Equal(t == 1680, clock.Step(t, true));
+            Assert.False(StormClock.IsLethal(clock.Strikes));
+        }
+
         [Fact]
         public void UpperQuarterUsesWaterAndMapTop()
         {

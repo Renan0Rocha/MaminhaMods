@@ -29,7 +29,7 @@ $notas = [regex]::Match((Get-Content -Raw -Encoding UTF8 CHANGELOG.md), "(?ms)^#
 # Na página da versão, o GitHub corta a frase em cada quebra de linha; no CHANGELOG.md elas são só a margem do texto.
 $notas = $notas -replace '(?<=\S)[ \t]*\r?\n[ \t]*(?=[^\s\-#|>*])', ' '
 $arquivoDeNotas = New-TemporaryFile
-[IO.File]::WriteAllText($arquivoDeNotas, "$notas`n`n**Primeira vez?** Baixe o ``BoplMorePlayers.zip``, extraia e abra o Instalar. Quem já tem o mod atualiza pelo botão no menu do jogo.`n")
+[IO.File]::WriteAllText($arquivoDeNotas, "$notas`n`n**Primeira instalação ou versão 0.8.0 e anteriores do GitHub?** Baixe o ``BoplMorePlayers.zip``, extraia e abra o Instalar. A partir da 0.9.0 do GitHub, use Atualizar no menu do jogo. No Thunderstore, use o gerenciador de mods.`n")
 
 git push -u origin HEAD
 Confirm-Comando 'O git push falhou.'

@@ -9,6 +9,9 @@ namespace BoplMorePlayers.Maps
         private int below;
         private int remaining = 10 * Second;
         public int Strikes { get; private set; }
+        public bool NextIsLethal => IsLethal(Strikes + 1);
+        public static bool IsLethal(int strike) => strike >= 2;
+        public int TicksLeft => remaining;
         public bool Locked => remaining <= Second;
         public bool Cloud { get; private set; }
         public bool Sparks => Cloud && remaining <= 2 * Second;

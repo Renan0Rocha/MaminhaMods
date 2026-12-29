@@ -1,5 +1,15 @@
 # O que mudou em cada versão
 
+## 0.9.0 (28/12/2026)
+
+O segundo raio já mata. A nuvem vermelha com caveira avisa quando há perigo.
+
+- A nuvem azul de olhos amarelos avisa que o primeiro raio só empurra. A resistência dos blocos continua igual.
+- A mira se fecha no último segundo. A descarga se ramifica e solta faíscas no impacto.
+- A nuvem ronca, a carga elétrica sobe de tom e o trovão é mais grave quando o raio pode matar.
+- Na edição do GitHub, **Novidades** mostra as três últimas versões. **Atualizar** aparece ao lado, acima da versão instalada.
+- O repositório passou a se chamar MaminhaMods. Quem usa o atualizador antigo precisa instalar esta versão pelo ZIP.
+
 ## 0.8.0 (28/12/2026)
 
 Vinte mapas novos de lava, cada um com uma surpresa diferente.

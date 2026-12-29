@@ -40,15 +40,20 @@ namespace BoplMorePlayers.Updates
 
         private static bool IsBusy => step == Step.Downloading || step == Step.Installed;
 
-        public static void Start(MonoBehaviour owner, string path)
+        public static void Start(MonoBehaviour owner, string path, bool checkForUpdates)
         {
-            plugin = owner;
-            dllPath = path;
-            ModFile.DeleteLeftovers(path);
+            if (checkForUpdates)
+            {
+                plugin = owner;
+                dllPath = path;
+                ModFile.DeleteLeftovers(path);
+            }
             SceneManager.sceneLoaded += (scene, _) =>
             {
                 if (scene.name == MenuScene)
                 {
+                    UpdateButton.ShowHistory();
+                    if (!checkForUpdates) return;
                     ShowStep();
                     Look();
                 }

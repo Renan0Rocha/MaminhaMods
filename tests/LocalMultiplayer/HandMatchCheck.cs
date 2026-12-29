@@ -200,7 +200,8 @@ namespace BoplLocalMultiplayer
         private void Update()
         {
             WindowPlacement.Update();
-            if (playing && person != null)
+            // Em -Parados, o teclado simulado também espera para ver as duas descargas.
+            if (playing && person != null && !TestSettings.IdleBots)
             {
                 Send(brain.Decide());
             }
