@@ -71,6 +71,7 @@ namespace BoplLocalMultiplayer
             harmony.PatchAll(typeof(KeepUserReplaysPatch));
             harmony.PatchAll(typeof(ReplaysInTestFolderPatch));
             GeyserWatch.Install(harmony);
+            ForcedCondition.Install(harmony);
             if (TestSettings.Storm || TestSettings.Camper) harmony.PatchAll(typeof(StormWatch));
             Wire.Open();
 

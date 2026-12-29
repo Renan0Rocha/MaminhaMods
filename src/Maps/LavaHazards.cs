@@ -202,7 +202,7 @@ namespace BoplMorePlayers.Maps
     }
 
     // Bolas de lava que caem do céu e param na primeira pedra.
-    internal sealed class LavaRain : MonoUpdatable
+    internal class LavaRain : MonoUpdatable
     {
         public static readonly Fix Radius = LavaLayout.Hundredths(250);
 
@@ -211,10 +211,13 @@ namespace BoplMorePlayers.Maps
 
         private static readonly Fix top = (Fix)46L;
 
-        private readonly RainClock clock = new RainClock();
-        private readonly List<StickyRoundedRectangle> rocks = new List<StickyRoundedRectangle>();
+        private RainClock clock;
 
-        // Cada uma leva 1 segundo para cair, e sai uma a cada meio segundo.
+        protected List<StickyRoundedRectangle> Rocks { get; } = new List<StickyRoundedRectangle>();
+
+        public bool Warns => clock.Warns;
+
+        // Uma acaba de cair antes de a quarta sair.
         public Ball[] Balls { get; private set; }
 
         public override void Init()
@@ -229,48 +232,49 @@ namespace BoplMorePlayers.Maps
             }
 
             bool noRound = GameSessionHandler.HasGameEnded();
+            MapConditions.FindRocks(Rocks);
             if (clock.Step(noRound, Updater.RandomInt, out int x))
             {
                 foreach (Ball ball in Balls)
                 {
                     if (!ball.Falls)
                     {
-                        ball.Start((Fix)(long)x);
+                        ball.Start(Aim(x));
                         break;
                     }
                 }
             }
 
-            FindRocks();
             foreach (Ball ball in Balls)
             {
-                if (ball.Falls)
+                if (ball.Falls && ball.Step(GroundAt(ball.X, out StickyRoundedRectangle rock), noRound) && !noRound)
                 {
-                    ball.Step(GroundAt(ball.X), noRound);
+                    Land(rock);
                 }
             }
         }
 
-        private void FindRocks()
+        protected virtual RainClock NewClock() => RainClock.Embers();
+
+        // Onde cai a bola do número sorteado, de -GeyserClock.Reach a GeyserClock.Reach.
+        protected virtual Fix Aim(int drawn) => (Fix)(long)drawn;
+
+        // Uma bola bateu na pedra, ou em nenhuma.
+        protected virtual void Land(StickyRoundedRectangle rock)
         {
-            rocks.Clear();
-            foreach (MonoUpdatable item in Updater.updatables)
-            {
-                if (item is StickyRoundedRectangle rock && rock != null && !rock.IsDestroyed && rock.isActiveAndEnabled && rock.rr.enabled && rock.rr.initHasBeenCalled)
-                {
-                    rocks.Add(rock);
-                }
-            }
         }
 
-        private Fix GroundAt(Fix x)
+        private Fix GroundAt(Fix x, out StickyRoundedRectangle hit)
         {
             Fix ground = LavaWater.Base;
-            foreach (StickyRoundedRectangle rock in rocks)
+            hit = null;
+            foreach (StickyRoundedRectangle rock in Rocks)
             {
-                if (Raycast.RayCastRoundedRect(new Vec2(x, top), Vec2.down, rock.rr.GetRoundedRect(), out Fix near, out _) && near >= Fix.Zero)
+                if (Raycast.RayCastRoundedRect(new Vec2(x, top), Vec2.down, rock.rr.GetRoundedRect(), out Fix near, out _) && near >= Fix.Zero
+                    && top - near > ground)
                 {
-                    ground = Fix.Max(ground, top - near);
+                    ground = top - near;
+                    hit = rock;
                 }
             }
 
@@ -280,10 +284,11 @@ namespace BoplMorePlayers.Maps
         private void Awake()
         {
             Updater.RegisterUpdatable(this);
+            clock = NewClock();
             Balls = new Ball[3];
             for (int i = 0; i < Balls.Length; i++)
             {
-                Balls[i] = new Ball(new LavaBox(new GameObject("bola de lava"), transform, LavaHazards.Rain + 1 + i * LavaBox.Numbers));
+                Balls[i] = new Ball(new LavaBox(new GameObject("bola de lava"), transform, LavaHazards.Rain + 1 + i * LavaBox.Numbers), clock.FallTicks);
             }
         }
 
@@ -292,14 +297,19 @@ namespace BoplMorePlayers.Maps
             private static readonly Vec2 half = new Vec2(Radius, Radius);
 
             private readonly LavaBox box;
+            private readonly int fallTicks;
             private int tick;
 
-            public Ball(LavaBox box)
+            public Ball(LavaBox box, int fallTicks)
             {
                 this.box = box;
+                this.fallTicks = fallTicks;
             }
 
             public bool Falls { get; private set; }
+
+            // Já bateu, e ainda queima no lugar.
+            public bool Landed => Falls && tick >= fallTicks;
 
             public Fix X { get; private set; }
 
@@ -316,21 +326,23 @@ namespace BoplMorePlayers.Maps
                 tick = 0;
             }
 
-            public void Step(Fix ground, bool noRound)
+            // Devolve se ela bateu neste passo.
+            public bool Step(Fix ground, bool noRound)
             {
                 tick++;
-                if (tick > RainClock.FallTicks + BurstTicks)
+                if (tick > fallTicks + BurstTicks)
                 {
                     Falls = false;
                     box.Hide();
-                    return;
+                    return false;
                 }
 
                 // Para com o fundo na pedra: quem está embaixo dela fica a salvo.
                 Ground = ground;
-                Fix fallen = Fix.Min(Fix.One, (Fix)(long)tick / (Fix)(long)RainClock.FallTicks);
+                Fix fallen = Fix.Min(Fix.One, (Fix)(long)tick / (Fix)(long)fallTicks);
                 Y = top - (top - ground - Radius) * fallen * fallen;
                 box.Show(new Vec2(X, Y), half, !noRound);
+                return tick == fallTicks;
             }
         }
     }

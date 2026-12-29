@@ -10,8 +10,9 @@ Bopl Battle with up to **8 players**, online through Steam invites or on the sam
 - **Room for everyone.** Spawn points for 8 on every map of the game, and lobby, score and draw screens that fit them.
 - **The group stays together** when someone closes the game after a match.
 - **26 lava maps.** On most of them, a geyser bubbles for one second and then kills anyone above it. On many, the rocks sink, slide,
-  spin or crack, and on a few the lava rises or falls from above. One of the 26 shows up per match, in a surprise round between the
-  2nd and the 10th.
+  spin or crack, and on a few the lava rises or falls from above. They are drawn along with the
+  game's 124 maps.
+- **Rare round conditions** on the game's own maps, one at most per round: low gravity, a meteor shower or rising water.
 
 - **Lightning storms.** Starting five seconds into the round, spending ten seconds in the top quarter of the arena attracts
   lightning. The blue cloud warns of a downward push. The red skull warns of a lethal strike, starting with the second

@@ -45,7 +45,7 @@ namespace BoplMorePlayers.Tests
         [Fact]
         public void Rain_SixBallsHalfASecondApart_EveryNineSeconds()
         {
-            var clock = new RainClock();
+            var clock = RainClock.Embers();
             var ticks = new List<int>();
             for (int tick = 1; tick <= 1300; tick++)
             {
@@ -63,7 +63,7 @@ namespace BoplMorePlayers.Tests
         [Fact]
         public void Rain_ThreeBallsAreEnough()
         {
-            Assert.True(3 * RainClock.ApartTicks > RainClock.FallTicks + 5);
+            Assert.All(new[] { RainClock.Embers(), RainClock.Meteors() }, clock => Assert.True(3 * clock.ApartTicks > clock.FallTicks + 5));
         }
 
         // Um par por segundo, das pontas para o meio, e a volta nos vãos.

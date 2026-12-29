@@ -21,7 +21,7 @@ namespace BoplMorePlayers
     {
         public const string Guid = "com.renanrocha.boplmoreplayers";
         public const string Name = "BoplMorePlayers";
-        public const string Version = "0.10.0";
+        public const string Version = "0.11.0";
 
         internal static ManualLogSource Log;
 
@@ -165,13 +165,15 @@ namespace BoplMorePlayers
 
             if (ApplyPatchGroup("mapas",
                     typeof(LevelDrawPatch),
-                    typeof(LavaTurnPatch),
+                    typeof(LavaDrawnPatch),
                     typeof(LavaCamePatch),
                     typeof(LevelScenePatch),
                     typeof(BuildLavaLevelPatch)))
             {
                 LavaLook.Prepare();
             }
+
+            ApplyPatchGroup("condições de mapa", typeof(ConditionStartPatch), typeof(GravityPatch));
 
             // Só cores: à parte, para uma falha aqui não tirar a fase do sorteio.
             ApplyPatchGroup("respingo da lava",

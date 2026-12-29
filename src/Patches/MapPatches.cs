@@ -8,47 +8,26 @@ using UnityEngine;
 
 namespace BoplMorePlayers.Patches
 {
-    // Uma vaga a mais no sorteio das fases para cada mapa de lava, e a vez da lava nesta partida. Só o PC do dono da sala sorteia, mas os
-    // dois existem em todos: cada um marca as fases que já saíram, e outra pessoa pode assumir a sala no meio.
+    // Uma vaga a mais no sorteio das fases para cada mapa de lava, com a mesma chance das outras: nenhuma se repete até saírem todas. Só o
+    // PC do dono da sala sorteia, mas a vaga existe em todos: cada um marca as fases que já saíram, e outra pessoa pode assumir a sala.
     [HarmonyPatch(typeof(GameSession), nameof(GameSession.Init))]
     internal static class LevelDrawPatch
     {
-        private static void Postfix()
-        {
-            GameSession.playedLevelsBag = new bool[LavaLevel.Count];
-            LavaLevel.Turn = new LavaTurn(UnityEngine.Random.Range, LavaLevel.First, LavaLayout.Maps.Length);
-        }
+        private static void Postfix() => GameSession.playedLevelsBag = new bool[LavaLevel.Count];
     }
 
-    // Na vez da lava, ela entra no lugar da fase que o jogo acabou de sortear, que continua na sacola para outra rodada.
+    // Saiu a lava: as pedras começam a ser desenhadas já no placar, para a fase abrir sem espera.
     [HarmonyPatch(typeof(GameSession), nameof(GameSession.RandomBagLevel))]
-    internal static class LavaTurnPatch
+    internal static class LavaDrawnPatch
     {
-        private static void Postfix(ref int __result)
-        {
-            if (LavaLevel.Turn.IsNext(GameSession.playedLevelsBag))
-            {
-                GameSession.currentLevel = (byte)LavaLevel.Turn.Level;
-                __result = LavaLevel.Turn.Level;
-                LavaLook.PrepareRocks(LavaLayout.Maps[__result - LavaLevel.First]);
-            }
-
-            LavaLevel.Turn.Came(__result, GameSession.playedLevelsBag);
-        }
+        private static void Postfix(int __result) => LavaLevel.PrepareLook(__result);
     }
 
-    // Os convidados recebem a fase já sorteada. Marcam a lava também, porque um deles pode assumir a sala.
+    // Os convidados recebem a fase já sorteada.
     [HarmonyPatch(typeof(GameSession), nameof(GameSession.SetCurrentLevel))]
     internal static class LavaCamePatch
     {
-        private static void Postfix(byte nextLevel)
-        {
-            LavaLevel.Turn?.Came(nextLevel, GameSession.playedLevelsBag);
-            if (LavaLevel.IsLava(nextLevel))
-            {
-                LavaLook.PrepareRocks(LavaLayout.Maps[nextLevel - LavaLevel.First]);
-            }
-        }
+        private static void Postfix(byte nextLevel) => LavaLevel.PrepareLook(nextLevel);
     }
 
     // A fase do mod não tem cena própria: LoadNextLevelScene passa a perguntar ao mod qual abrir.

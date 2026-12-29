@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+- Rare round conditions on the game's own maps, one at most per round: low gravity (8%), meteor shower (5%) and rising water (2%).
+- Each condition has its own sounds, timed to what happens on screen.
+- Lava maps are now drawn like any other map. Before, only one showed up per match.
+
 ## 0.10.0
 
 - Great Shield guards a 120° arc in your aim direction for two seconds. Cooldown starts on cast and lasts six seconds.

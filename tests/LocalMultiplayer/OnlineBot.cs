@@ -477,7 +477,7 @@ namespace BoplLocalMultiplayer
                 spawnsLogged = true;
                 LogSpawns(session);
                 LogAbilities();
-                if (TestSettings.DrawsLevels)
+                if (TestSettings.DrawsLevels && Round % TestSettings.Rounds == 1 % TestSettings.Rounds)
                 {
                     LeaveInTheBag(TestSettings.Levels);
                 }
@@ -562,7 +562,8 @@ namespace BoplLocalMultiplayer
             }
         }
 
-        // Como se todas as outras fases já tivessem saído. Se a que está aberta for a última, o jogo enche a sacola e volta ao Level1.
+        // No começo da partida, como se todas as outras fases já tivessem saído; daí em diante a sacola é do jogo. Se
+        // a que está aberta for a última, o jogo enche a sacola e volta ao Level1.
         private static void LeaveInTheBag(int[] levels)
         {
             for (int i = 0; i < GameSession.playedLevelsBag.Length; i++)
@@ -643,7 +644,7 @@ namespace BoplLocalMultiplayer
     }
 
     // As fases de Levels, em ordem, saem pelo sorteio do jogo, por onde também passa quem vira dono da sala no placar. Por último: o mod
-    // mexe no sorteio, para dar a vez ao mapa de lava.
+    // também olha o que saiu.
     [HarmonyPatch(typeof(GameSession), nameof(GameSession.RandomBagLevel))]
     internal static class ForcedLevelPatch
     {

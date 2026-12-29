@@ -26,9 +26,6 @@ namespace BoplMorePlayers.Maps
 
         internal static bool IsCurrent => IsLava(GameSession.CurrentLevel());
 
-        // Desta partida.
-        internal static LavaTurn Turn;
-
         // O mapa da rodada em andamento, ou nulo se ela não é na lava.
         internal static LavaMap Map { get; private set; }
 
@@ -45,6 +42,15 @@ namespace BoplMorePlayers.Maps
         }
 
         internal static bool IsLava(int level) => level >= First && level < Count;
+
+        // Chamado quando se sabe qual é a próxima fase.
+        internal static void PrepareLook(int nextLevel)
+        {
+            if (IsLava(nextLevel))
+            {
+                LavaLook.PrepareRocks(LavaLayout.Maps[nextLevel - First]);
+            }
+        }
 
         // Público porque o IL do jogo passa a chamar este método no lugar de GameSession.CurrentLevel (LevelScenePatch).
         public static byte SceneLevel() => IsCurrent ? BaseLevel : GameSession.CurrentLevel();
