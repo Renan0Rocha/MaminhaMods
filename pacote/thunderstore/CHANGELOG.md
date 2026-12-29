@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- The first lightning bolt pushes you down. The second and later bolts kill. Platform durability is unchanged.
+- Blue clouds warn of a push and red skull clouds warn of lethal lightning. New targeting marks, branching bolts and impact sparks.
+- A low rumble builds into a rising electric charge. Lethal strikes have a deeper thunderclap.
+
 ## 0.8.0
 
 - Twenty new lava maps, each with its own twist: rocks that sink, spin, swell, crack or launch you, a rising lava tide, lavafalls,

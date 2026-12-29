@@ -2,7 +2,7 @@
 
 Bopl Battle with up to **8 players**, online through Steam invites or on the same PC. The original game stops at 4.
 
-![Eight players in one match](https://raw.githubusercontent.com/Renan0Rocha/BoplMorePlayers/main/docs/partida.jpg)
+![Eight players in one match](https://raw.githubusercontent.com/Renan0Rocha/MaminhaMods/main/docs/partida.jpg)
 
 - **8 teams.** Play free-for-all, or pick the same color to be on the same team.
 - **Less freezing with 5 or more players online.** In the original game, one connection hiccup freezes everyone's screen. Here,
@@ -14,15 +14,16 @@ Bopl Battle with up to **8 players**, online through Steam invites or on the sam
   2nd and the 10th.
 
 - **Lightning storms.** Starting five seconds into the round, spending ten seconds in the top quarter of the arena attracts
-  lightning. Dodge in the last second or drop below the danger zone for three seconds to reset. The first two strikes push
-  you down. Later strikes kill. Platforms block the bolt but break after repeated hits.
+  lightning. The blue cloud warns of a downward push. The red skull warns of a lethal strike, starting with the second
+  bolt in the sequence. Dodge in the last second or drop below the danger zone for three seconds to reset.
+  Platforms block the bolt but break after repeated hits.
 
 Made for Bopl Battle 2.5.1.
 
 ## How to play
 
 **Everyone in the lobby needs this mod, in the same version.** The bottom right corner of the main menu shows yours, for example
-`2.5.1 + BoplMorePlayers 0.8.0`.
+`2.5.1 + BoplMorePlayers 0.9.0`.
 
 - **Online:** start the game from the mod manager first, then invite your friends or accept an invite through Steam. If you accept an
   invite with the game closed, Steam opens it without mods.
@@ -50,7 +51,7 @@ In `BepInEx/config/com.renanrocha.boplmoreplayers.cfg`, created the first time t
 
 ## Problems?
 
-[Open an issue on GitHub](https://github.com/Renan0Rocha/BoplMorePlayers/issues) and attach `BepInEx/LogOutput.log` from your profile
+[Open an issue on GitHub](https://github.com/Renan0Rocha/MaminhaMods/issues) and attach `BepInEx/LogOutput.log` from your profile
 folder, copied before you open the game again. The log is in Portuguese, and it includes the Steam names and IDs of the people in your
 lobby.
 

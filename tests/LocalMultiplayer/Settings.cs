@@ -147,6 +147,7 @@ namespace BoplLocalMultiplayer
         public static readonly bool IdleBots = Int("BMPH_IDLE", 0) == 1;
         public static readonly bool Storm = Int("BMPH_STORM", 0) == 1;
         public static readonly bool Camper = Int("BMPH_CAMPER", 0) == 1;
+        public static readonly bool RecordStorm = Int("BMPH_RECORD_STORM", 0) == 1;
 
         // Teams por jogador, na ordem de entrada; vazio = o que o jogo e o mod escolherem.
         public static readonly int[] Teams = IntList("BMPH_TEAMS");

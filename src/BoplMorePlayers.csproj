@@ -11,7 +11,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- Onde o mod procura atualizações (Updates/ModUpdate.cs) e o publicar.ps1 as publica. -->
-    <RepositoryUrl>https://github.com/Renan0Rocha/BoplMorePlayers</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Renan0Rocha/MaminhaMods</RepositoryUrl>
     <!-- Sem isto, a DLL leva dentro dela o caminho desta pasta, com o nome do usuário do Windows. -->
     <PathMap>$(MSBuildProjectDirectory)=src</PathMap>
     <!-- Thunderstore: igual à Release, sem a pasta Updates. Lá quem atualiza é o gerenciador de mods (pacote/thunderstore). -->
@@ -31,6 +31,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BoplMorePlayers.Tests" />
+    <EmbeddedResource Include="Maps\Thunder\*.wav" LogicalName="Thunder.%(Filename).wav" />
+    <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Thunderstore'">

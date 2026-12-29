@@ -1,4 +1,6 @@
 using System.Linq;
+using System.IO;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -6,7 +8,7 @@ using UnityEngine.UI;
 
 namespace BoplMorePlayers.Updates
 {
-    // O aviso de versão nova: um botão à direita dos do menu, com uma explicação embaixo.
+    // Ações do mod no canto da versão, fora da coluna de ações do jogo.
     //
     // Como o ModUpdate, não usa nenhuma classe do jogo. O desenho e a letra são os do menu dele, achados pelo nome; se mudarem de
     // nome, fica um retângulo com a letra padrão.
@@ -19,46 +21,90 @@ namespace BoplMorePlayers.Updates
         private static readonly Color32 DarkBlue = new Color32(0x0C, 0x3D, 0x63, 0xFF);
 
         private static UpdateButton current;
+        private static UpdateButton history;
+        private bool isHistory;
+        private GameObject panel;
 
         private Image image;
         private TextMeshProUGUI title;
         private TextMeshProUGUI caption;
 
-        public static void Show(string title, string caption)
+        public static void ShowHistory()
         {
-            if (current == null)
-            {
-                current = Create();
-            }
-
-            current.title.text = title;
-            current.caption.text = caption;
-        }
-
-        public void OnPointerClick(PointerEventData eventData) => ModUpdate.OnClick();
-
-        public void OnPointerEnter(PointerEventData eventData) => image.color = LightGreen;
-
-        public void OnPointerExit(PointerEventData eventData) => image.color = Green;
-
-        // Medidas em uma tela de 1280 x 720. Como no menu do jogo, tudo cresce com a largura da tela.
-        private static UpdateButton Create()
-        {
-            var canvas = new GameObject("BoplMorePlayers.Update", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            if (history != null) return;
+            var canvas = new GameObject("MaminhaMods.Menu", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvas.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            history = Create(canvas.transform, true);
+            current = Create(canvas.transform, false);
+            current.gameObject.SetActive(false);
+            history.title.text = "NOVIDADES";
+            using var stream = typeof(UpdateButton).Assembly.GetManifestResourceStream("CHANGELOG.md");
+            using var reader = new StreamReader(stream);
+            var entries = Regex.Matches(reader.ReadToEnd(), @"(?m)^## ([0-9.]+)[^\n]*\n\s*([^\r\n]+)")
+                .Cast<System.Text.RegularExpressions.Match>().Take(3).Select(m => $"<color=#8CEBFF>V{m.Groups[1].Value}</color>   {m.Groups[2].Value}");
+            history.caption.text = string.Join("\n\n", entries);
+            history.panel.SetActive(false);
+        }
 
-            var button = Add<Image>(canvas.transform, new Vector2(292f, 150f), new Vector2(250f, 72f)).gameObject.AddComponent<UpdateButton>();
+        public static void Show(string title, string caption)
+        {
+            ShowHistory();
+            current.gameObject.SetActive(true);
+            history.panel.SetActive(false);
+            history.title.text = "NOVIDADES";
+            Dock(history.image.rectTransform, 217);
+            ((RectTransform)history.panel.transform).anchoredPosition = new Vector2(187, 62);
+            current.panel.SetActive(true);
+            current.title.text = title;
+            current.caption.text = caption;
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.button != PointerEventData.InputButton.Left) return;
+            if (!isHistory) { ModUpdate.OnClick(); return; }
+            bool open = !panel.activeSelf;
+            panel.SetActive(open);
+            current.panel.SetActive(!open);
+            title.text = open ? "VOLTAR" : "NOVIDADES";
+        }
+
+        public void OnPointerEnter(PointerEventData eventData) => image.color = LightGreen;
+
+        public void OnPointerExit(PointerEventData eventData) => image.color = isHistory ? DarkBlue : Green;
+
+        // Medidas em uma tela de 1280 x 720. Como no menu do jogo, tudo cresce com a largura da tela.
+        private static void Dock(RectTransform rect, float margin)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1, 0);
+            rect.anchoredPosition = new Vector2(-margin, 51);
+        }
+
+        private static UpdateButton Create(Transform parent, bool news)
+        {
+            float width = news ? 157 : 179;
+            var button = Add<Image>(parent, Vector2.zero, new Vector2(width, 52)).gameObject.AddComponent<UpdateButton>();
+            button.name = news ? "MaminhaMods.History" : "BoplMorePlayers.Update";
+            button.isHistory = news;
             button.image = button.GetComponent<Image>();
+            Dock(button.image.rectTransform, 30);
             button.image.sprite = FindLoaded<Sprite>(ButtonSprite);
-            button.image.color = Green;
-            button.title = AddText(button.transform, Vector2.zero, new Vector2(205f, 48f), 38f);
-            button.caption = AddText(button.transform, new Vector2(0f, -80f), new Vector2(250f, 80f), 19f);
-            button.caption.verticalAlignment = VerticalAlignmentOptions.Top;
-            button.caption.outlineColor = DarkBlue;
-            button.caption.outlineWidth = 0.3f;
+            button.image.color = news ? DarkBlue : Green;
+            button.title = AddText(button.transform, Vector2.zero, new Vector2(width - 26, 38), 22);
+            float height = news ? 260 : 110;
+            var bg = Add<Image>(button.transform, Vector2.zero, new Vector2(344, height));
+            bg.rectTransform.anchorMin = bg.rectTransform.anchorMax = bg.rectTransform.pivot = new Vector2(1, 0);
+            bg.rectTransform.anchoredPosition = new Vector2(0, 62);
+            bg.raycastTarget = false;
+            bg.color = DarkBlue;
+            button.panel = bg.gameObject;
+            button.caption = AddText(bg.transform, Vector2.zero, new Vector2(312, height - 20), 17);
+            button.caption.richText = news;
+            button.caption.alignment = TextAlignmentOptions.MidlineLeft;
             return button;
         }
 

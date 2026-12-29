@@ -23,6 +23,8 @@ namespace BoplMorePlayers.Maps
         private readonly List<MonoUpdatable> objects = new List<MonoUpdatable>();
         private readonly StormLook look = new StormLook();
         private int time;
+        private bool ended;
+        private float afterRound;
 
         private Fix limit;
         private void Awake() => limit = StormRules.Limit(SceneBounds.Camera_YMax, SceneBounds.WaterHeight);
@@ -32,10 +34,13 @@ namespace BoplMorePlayers.Maps
 
         public void Step(bool running)
         {
+            if (ended) return;
             if (!running)
             {
-                enabled = false;
-                look.Clear();
+                // O último raio pode decidir a partida no mesmo quadro em que nasceu.
+                ended = true;
+                tracks.Clear();
+                damage.Clear();
                 return;
             }
             if (++time <= 5 * StormClock.Second) return;
@@ -60,12 +65,14 @@ namespace BoplMorePlayers.Maps
                 if (!tracks.TryGetValue(slime, out var track))
                     tracks.Add(slime, track = new Track());
                 track.Seen = time;
-                track.Y = pos.y;
                 track.Hidden = PlayerHandler.Get().GetPlayer(slime.playerNumber).isInvisible;
-                if (!track.Clock.Locked) track.X = pos.x;
+                if (!track.Clock.Locked)
+                {
+                    track.X = pos.x;
+                    track.Y = pos.y;
+                }
                 bool strike = track.Clock.Step(time, pos.y >= limit);
-                if (track.Clock.Warn) look.Warn();
-                if (strike) Strike(track.X, track.Clock.Strikes);
+                if (strike) Strike(track.X, track.Y, track.Clock.Strikes);
             }
             gone.Clear();
             foreach (var pair in tracks)
@@ -73,7 +80,7 @@ namespace BoplMorePlayers.Maps
             foreach (var slime in gone) tracks.Remove(slime);
         }
 
-        private void Strike(Fix aim, int power)
+        private void Strike(Fix aim, Fix height, int power)
         {
             objects.Clear();
             foreach (var item in Updater.updatables)
@@ -121,7 +128,8 @@ namespace BoplMorePlayers.Maps
                 }
             }
 
-            look.Flash(time, x, end, absorbed);
+            bool lethal = StormClock.IsLethal(power);
+            look.Flash(time, x, height, end, absorbed, lethal);
             Plugin.Log.LogInfo($"Raio {power} no passo {time}, x={x}, fim={end}, bloco={rock != null}, absorvido={absorbed}");
             foreach (var slime in players)
             {
@@ -130,12 +138,12 @@ namespace BoplMorePlayers.Maps
                 if (col == null || col.IsDestroyed || col.body == null || col.IsInvulnerable || col.wasKilledThisFrame) continue;
                 var pos = col.body.position;
                 if (!StormRules.Touches(pos, x, end) || col.TryGetComponent(out Drill drill) && drill.isUnderground) continue;
-                if (power >= 3)
+                if (lethal)
                     col.killPlayer(Constants.ENVIRONMENTAL_PLAYER_ID, true, false, CauseOfDeath.Other);
                 else if (!PlayerHandler.Get().GetPlayer(slime.playerNumber).InPlatformTransform)
                 {
                     if (col.physics != null && col.physics.IsGrounded()) col.physics.UnGround(false, false);
-                    col.body.externalVelocity += Vec2.down * (Fix)(power == 1 ? 18L : 32L);
+                    col.body.externalVelocity += Vec2.down * (Fix)18L;
                 }
             }
 
@@ -176,13 +184,15 @@ namespace BoplMorePlayers.Maps
 
         private void LateUpdate()
         {
-            look.Begin(transform, time);
-            foreach (var track in tracks.Values)
-                if (track.Seen == time && track.Clock.Cloud)
-                    look.Cloud(track.X, track.Y, track.Hidden, track.Clock.Sparks, track.Clock.Locked);
+            if (ended) afterRound += Time.deltaTime * StormClock.Second;
+            look.Begin(transform, time + (int)afterRound);
             foreach (var pair in damage)
                 if (pair.Key != null && !pair.Key.IsDestroyed) look.Cracks(pair.Key, pair.Value.Hits);
-            look.End();
+            foreach (var track in tracks.Values)
+                if (track.Seen == time && track.Clock.Cloud)
+                    look.Cloud(track.X, track.Y, track.Hidden, track.Clock);
+            look.End(ended);
+            if (ended && !look.HasFlashes) enabled = false;
         }
 
         private void OnDestroy() => look.Dispose();

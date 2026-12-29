@@ -21,7 +21,8 @@ namespace BoplLocalMultiplayer
                 return;
             }
 
-            AccessTools.Field(AccessTools.TypeByName("BoplMorePlayers.Updates.ModUpdate"), "repository").SetValue(null, TestSettings.UpdateAddress);
+            AccessTools.Field(AccessTools.TypeByName("BoplMorePlayers.Updates.ModUpdate"), "repository")
+                .SetValue(null, TestSettings.UpdateAddress == "previa" ? "" : TestSettings.UpdateAddress);
         }
 
         private void Update()
@@ -32,6 +33,21 @@ namespace BoplLocalMultiplayer
         private IEnumerator Start()
         {
             HarnessPlugin.AddMissingDevices();
+            if (TestSettings.UpdateAddress == "previa")
+            {
+                while (GameObject.Find("MaminhaMods.History") == null) yield return null;
+                yield return new WaitForSecondsRealtime(2f);
+                var history = (RectTransform)GameObject.Find("MaminhaMods.History").transform;
+                yield return LocalMatch.Photo("menu-mod");
+                AccessTools.Method(AccessTools.TypeByName("BoplMorePlayers.Updates.UpdateButton"), "Show")
+                    .Invoke(null, new object[] { "ATUALIZAR", "Saiu uma versão nova do mod\nO segundo raio já mata. A nuvem vermelha com caveira avisa quando há perigo." });
+                yield return LocalMatch.Photo("atualizar");
+                LocalMatch.ClickOn(history);
+                yield return LocalMatch.Photo("novidades");
+                LocalMatch.ClickOn(history);
+                HarnessPlugin.Quit("prévia do menu concluída");
+                yield break;
+            }
             string title = null;
             float waiting = 0f;
             while (waiting < MaxWait)
