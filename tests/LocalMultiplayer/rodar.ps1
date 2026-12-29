@@ -14,6 +14,9 @@ param(
     [string]$Niveis = '',
     # Modo online: em vez de abrir os -Niveis em ordem, deixa só eles na sacola do jogo, e é o sorteio dele que escolhe.
     [switch]$Sorteio,
+    # As condições de mapa, uma por rodada e em ordem: 0 = nenhuma, 1 = gravidade baixa, 2 = meteoros, 3 = água subindo ("1,2,3").
+    # Vazio: nenhuma. "-1": o sorteio do mod.
+    [string]$Condicoes = '',
     [string]$Times = '',
     [string]$Habilidades = '',
     [int]$Jogadores = 8,
@@ -230,7 +233,7 @@ function Start-Copia([int]$i, [switch]$DeVolta, [switch]$Reaberta) {
         BMPH_STORM = [int][bool]$Tempestade
         BMPH_CAMPER = [int][bool]$Camper
         BMPH_RECORD_STORM = [int][bool]$GravarRaios
-        BMPH_ROUNDS = $Rodadas; BMPH_LEVELS = $Niveis; BMPH_DRAW_LEVELS = [int][bool]$Sorteio; BMPH_TEAMS = $Times; BMPH_ABILITIES = $Habilidades; BMPH_PLAYERS = $Jogadores
+        BMPH_ROUNDS = $Rodadas; BMPH_LEVELS = $Niveis; BMPH_CONDITIONS = $Condicoes; BMPH_DRAW_LEVELS = [int][bool]$Sorteio; BMPH_TEAMS = $Times; BMPH_ABILITIES = $Habilidades; BMPH_PLAYERS = $Jogadores
         BMPH_LATENCY = $Latencia; BMPH_JITTER = $Variacao; BMPH_LOSS = $Perda.ToString([Globalization.CultureInfo]::InvariantCulture); BMPH_LATENCIES = $Latencias; BMPH_JITTERS = $Variacoes; BMPH_HICCUP = $Engasgo; BMPH_OUTAGE = $Queda; BMPH_SLOW = $PCLento; BMPH_MEASURE = [int][bool]$Medir; BMPH_LOBBY_DELAY = $AtrasoDaSala; BMPH_LATE_NOTICE = $AvisoAtrasado
         BMPH_QUIT_INDEX = $SaiCopia; BMPH_QUIT_ROUND = $SaiRodada; BMPH_QUIT_MENU = [int][bool]$SaiPeloMenu; BMPH_LEAVE_AFTER = $SaiAos; BMPH_CRASH_INDEX = $CaiCopia; BMPH_LEAVE_ROOM = $SaiDaSala; BMPH_LEAVER_BACK = [int][bool]$Volta; BMPH_RETURNING = [int][bool]$DeVolta; BMPH_DRAW_ROUND = $Empate; BMPH_ROUND_SECONDS = $Duracao; BMPH_WINNING_TEAM = $Vence; BMPH_SUDDEN_DEATH = $MorteSubita; BMPH_IDLE = [int][bool]$Parados; BMPH_KICK_LAST = [int][bool]$ExpulsaUltimo; BMPH_SEED = $Semente; BMPH_SWAP = [int][bool]$TrocaHabilidade; BMPH_MATCHES = $Partidas; BMPH_OUTSIDER = $CopiaSemMod; BMPH_TEAM_MOVES = $SetasDeTime; BMPH_LATE = $AtrasoUltimo; BMPH_LATE_MEMBERS = $MembrosAtrasados; BMPH_LOBBY_WAIT = $EsperaNaSala; BMPH_GAMEPAD_EVERY = $ControleACada
         BMPH_KEYBOARD_PERSON = $PessoaDoTeclado; BMPH_ABILITY_COUNT = $HabilidadesPorPessoa; BMPH_LOCAL_AROUND = $LocalAntesEDepois; BMPH_UPDATE_ADDRESS = $Endereco

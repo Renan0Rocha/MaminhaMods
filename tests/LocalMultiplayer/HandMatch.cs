@@ -337,7 +337,7 @@ namespace BoplLocalMultiplayer
             }
         }
 
-        // Por último: o mod também mexe no sorteio, para dar a vez ao mapa de lava.
+        // Por último: o mod também olha o que saiu.
         [HarmonyPatch(typeof(GameSession), nameof(GameSession.RandomBagLevel))]
         private static class NextLevelPatch
         {

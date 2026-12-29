@@ -1,5 +1,16 @@
 # O que mudou em cada versão
 
+## 0.11.0 (29/12/2026)
+
+Condições raras mudam a rodada: gravidade baixa, chuva de meteoros e água subindo.
+
+- No máximo uma por rodada, e quase sempre nenhuma. Um **DANGER!** pisca pouco antes de ela começar.
+- Gravidade baixa: começa aos 5 segundos, com pulos altos e quedas lentas, em 8% das rodadas.
+- Chuva de meteoros: saia das marcas vermelhas. Eles matam e empurram as plataformas. Em 5% das rodadas.
+- Água subindo: suba antes que ela engula o chão. Cada subida tem uma altura diferente. Em 2% das rodadas, menos no espaço.
+- Cada condição tem o próprio som, que acompanha o que acontece na tela.
+- Os mapas de lava não têm condições e entraram no sorteio normal, com a mesma chance dos outros. Antes, saía só um por partida.
+
 ## 0.10.0 (em teste)
 
 Escudão acompanha a mira por 2 segundos. Cuidado com as costas!

@@ -31,6 +31,10 @@ namespace BoplLocalMultiplayer
 
         // Modo online: em vez de abrir Levels em ordem, deixa só eles na sacola do jogo, e é o sorteio dele que escolhe.
         public static readonly bool DrawsLevels = Int("BMPH_DRAW_LEVELS", 0) == 1;
+
+        // As condições de mapa, uma por rodada e em ordem (0 = nenhuma, 1 = gravidade baixa, 2 = meteoros, 3 = água subindo). Vazio: nenhuma,
+        // para um teste não mudar de uma vez para a outra. -1: o sorteio do mod.
+        public static readonly int[] Conditions = IntList("BMPH_CONDITIONS");
         public static readonly int LatencyMs = Int("BMPH_LATENCY", 0);
         public static readonly int JitterMs = Int("BMPH_JITTER", 0);
         public static readonly double LossPercent = Number("BMPH_LOSS", 0);

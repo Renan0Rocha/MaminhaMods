@@ -17,8 +17,8 @@ namespace BoplMorePlayers.Patches
         {
             bool isModMatch = GameLobby.isOnlineGame && OnlineMatch.Setup != null;
 
-            // Uma fase do mod também não cabe: o replay abre pelo número da cena, e ela não tem uma.
-            if (isModMatch || PlayerHandler.Get().NumberOfPlayers() > VanillaPlayers || LavaLevel.IsOpen)
+            // Uma fase do mod também não cabe: o replay abre pelo número da cena, e ela não tem uma. Nem uma condição de mapa.
+            if (isModMatch || PlayerHandler.Get().NumberOfPlayers() > VanillaPlayers || LavaLevel.IsOpen || MapConditions.Now != MapCondition.None)
             {
                 __instance.inputRecording.Clear();
             }

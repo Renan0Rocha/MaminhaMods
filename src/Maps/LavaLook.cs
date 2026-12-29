@@ -25,6 +25,7 @@ namespace BoplMorePlayers.Maps
         private static LavaMap rockMap;
         private static Task<(Picture[] Pictures, long Milliseconds)> rockDrawing;
         private static Sprite[] rocks;
+        private static Sprite stone;
         private static Sprite sky;
         private static Sprite shore;
         private static Texture2D molten;
@@ -123,6 +124,17 @@ namespace BoplMorePlayers.Maps
             {
                 LavaFallsLook.Create(background, falls, material, geyser);
             }
+        }
+
+        // Uma pedra redonda, fora dos mapas de lava.
+        internal static Sprite DrawStone(float radius)
+        {
+            if (stone == null)
+            {
+                stone = ToSprite(RockArt.Draw(0.01f, 0.01f, radius, RockDetail, 5), RockDetail);
+            }
+
+            return stone;
         }
 
         // Troca só o desenho. O material fica, porque é ele que mostra a gosma e é a ele que a plataforma volta depois de tremer.

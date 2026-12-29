@@ -76,18 +76,37 @@ namespace BoplMorePlayers.Maps
         }
     }
 
-    // A chuva de lava: 6 bolas em 3 segundos, de 9 em 9 segundos.
+    // Quando cai cada bola de uma chuva.
     internal sealed class RainClock
     {
-        public const int FirstTicks = 360;
-        public const int PeriodTicks = 540;
-        public const int Drops = 6;
-        public const int ApartTicks = 30;
+        private readonly int first;
+        private readonly int period;
+        private readonly int drops;
+        private int tick;
+
+        private RainClock(int first, int period, int drops, int apart, int fall)
+        {
+            this.first = first;
+            this.period = period;
+            this.drops = drops;
+            ApartTicks = apart;
+            FallTicks = fall;
+            tick = -first;
+        }
+
+        public int ApartTicks { get; }
+
+        // Os 2 segundos antes da primeira bola da rodada.
+        public bool Warns => tick < 0 && tick >= -120;
 
         // Da marca no chão até a bola bater.
-        public const int FallTicks = 60;
+        public int FallTicks { get; }
 
-        private int tick = -FirstTicks;
+        // A do mapa de lava: 6 bolas em 3 segundos, de 9 em 9 segundos.
+        public static RainClock Embers() => new RainClock(first: 360, period: 540, drops: 6, apart: 30, fall: 60);
+
+        // A de meteoros: 5 em 3 segundos, de 9 em 9 segundos. Demoram mais para cair, porque pode ser em qualquer mapa.
+        public static RainClock Meteors() => new RainClock(first: 300, period: 540, drops: 5, apart: 36, fall: 84);
 
         // Devolve se uma bola saiu neste passo, e em que x ela cai. draw sorteia um inteiro, do primeiro até antes do segundo.
         public bool Step(bool noRound, Func<int, int, int> draw, out int x)
@@ -95,12 +114,12 @@ namespace BoplMorePlayers.Maps
             x = 0;
             if (noRound)
             {
-                tick = -FirstTicks;
+                tick = -first;
                 return false;
             }
 
-            tick = tick + 1 == PeriodTicks ? 0 : tick + 1;
-            if (tick < 0 || tick >= Drops * ApartTicks || tick % ApartTicks != 0)
+            tick = tick + 1 == period ? 0 : tick + 1;
+            if (tick < 0 || tick >= drops * ApartTicks || tick % ApartTicks != 0)
             {
                 return false;
             }

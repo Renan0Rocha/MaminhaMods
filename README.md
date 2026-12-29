@@ -38,7 +38,8 @@ Se usa o Thunderstore, atualize pelo gerenciador de mods.
 - Lugares de nascer para 8 em todos os mapas, e telas de sala, placar e empate adaptadas.
 - Quem fecha o jogo depois de uma partida não desfaz mais o grupo.
 - 26 mapas de lava. Na maioria, um gêiser avisa 1 segundo antes e mata quem estiver em cima. Em muitos, as pedras afundam, andam,
-  giram ou racham, e em alguns a lava sobe ou cai do alto. Um deles sai em cada partida, em uma rodada surpresa entre a 2ª e a 10ª.
+  giram ou racham, e em alguns a lava sobe ou cai do alto. Eles entram no sorteio com os 124 mapas do jogo.
+- Condições raras nos mapas do jogo, no máximo uma por rodada: gravidade baixa, chuva de meteoros e água subindo.
 
 ## Escudão (0.10.0 em teste)
 
