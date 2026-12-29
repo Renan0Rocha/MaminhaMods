@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+
+- Great Shield guards a 120° arc in your aim direction for two seconds. Cooldown starts on cast and lasts six seconds.
+- Separate sounds for raising, blocking and lowering the shield. Casting another ability ends the guard.
+- Lava, storm lightning and attacks from behind bypass the shield.
+
 ## 0.9.0
 
 - The first lightning bolt pushes you down. The second and later bolts kill. Platform durability is unchanged.

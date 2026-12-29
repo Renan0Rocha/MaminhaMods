@@ -22,8 +22,8 @@ Para jogar online, todos da sala precisam do mod. Para tirar, feche o jogo e abr
 
 ## Atualizar
 
-**Já usava a versão 0.8.0 ou anterior?** O atualizador antigo procura o endereço anterior do GitHub. Quando a 0.9.0
-estiver publicada, instale pelo ZIP novo uma vez para voltar a receber avisos.
+**Já usava a versão 0.8.0 ou anterior?** O atualizador antigo procura o endereço anterior do GitHub.
+Instale pelo ZIP novo uma vez para voltar a receber avisos.
 
 Na edição do GitHub a partir da 0.9.0, clique em **Novidades** acima da versão, no canto inferior direito do menu,
 para ler os três últimos resumos. Quando houver uma versão nova, clique em **Atualizar**, espere o download,
@@ -39,6 +39,17 @@ Se usa o Thunderstore, atualize pelo gerenciador de mods.
 - Quem fecha o jogo depois de uma partida não desfaz mais o grupo.
 - 26 mapas de lava. Na maioria, um gêiser avisa 1 segundo antes e mata quem estiver em cima. Em muitos, as pedras afundam, andam,
   giram ou racham, e em alguns a lava sobe ou cai do alto. Um deles sai em cada partida, em uma rodada surpresa entre a 2ª e a 10ª.
+
+## Escudão (0.10.0 em teste)
+
+Escolha **Escudão** no fim da lista de habilidades do jogo completo. Aperte o botão uma vez e aponte o mouse ou
+o analógico para a ameaça. O escudo acompanha a mira por 2 segundos e guarda a última direção se você soltar o analógico.
+A recarga de 6 segundos começa na ativação. Usar outra habilidade recolhe o escudo.
+
+- O arco de 120° protege quem segura o escudo contra projéteis, laser, explosões e colisões letais de frente.
+- Mire contra a trajetória da flecha ou do laser. Para minas e granadas, mire no centro da explosão.
+- Golpes pelas costas, empurrões, esmagamento, lava, buraco negro e a tempestade continuam perigosos.
+  O escudo não reflete tiros nem protege aliados atrás de você.
 
 ## Tempestade
 

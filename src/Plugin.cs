@@ -4,6 +4,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using BoplMorePlayers.Central;
 using BoplMorePlayers.Diagnostics;
+using BoplMorePlayers.Guard;
 using BoplMorePlayers.Maps;
 using BoplMorePlayers.Match;
 using BoplMorePlayers.Network;
@@ -20,7 +21,7 @@ namespace BoplMorePlayers
     {
         public const string Guid = "com.renanrocha.boplmoreplayers";
         public const string Name = "BoplMorePlayers";
-        public const string Version = "0.9.0";
+        public const string Version = "0.10.0";
 
         internal static ManualLogSource Log;
 
@@ -155,6 +156,8 @@ namespace BoplMorePlayers
                 typeof(AvatarSquaresPatch));
 
             ApplyPatchGroup("tempestade", typeof(StormStartPatch), typeof(StormStepPatch), typeof(StormRevivePatch));
+            ApplyPatchGroup("escudão", typeof(ShieldLabel), typeof(ShieldCast), typeof(ShieldRaise),
+                typeof(ShieldTick), typeof(ShieldHit), typeof(ShieldCatalog));
 
             ApplyPatchGroup("placar",
                 typeof(AbilityRowPatch),

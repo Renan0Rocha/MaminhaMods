@@ -95,6 +95,7 @@ namespace BoplLocalMultiplayer
             else if (TestSettings.Mode == "habilidades")
             {
                 harmony.PatchAll(typeof(AbilityArena.ArenaInputPatch));
+                harmony.PatchAll(typeof(AbilityArena.HitPatch));
                 harmony.PatchAll(typeof(AbilityArena.AbilityUsePatch));
                 nextStages.Enqueue(typeof(AbilityArena));
             }
