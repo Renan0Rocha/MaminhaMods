@@ -605,6 +605,7 @@ namespace BoplLocalMultiplayer
                 .Select(player => $"P{player.Id}={player.GamesWon}v/{player.Kills}k/{player.CauseOfDeath}{(player.WonThisRound ? "*" : "")}");
             HarnessPlugin.Log.LogInfo($"[rodada {round}] placar: {string.Join(" ", scores)}");
             GeyserWatch.LogRound(round);
+            ShieldWatch.LogRound(round);
         }
 
         // Estado do gerador do jogo logo antes de sortear habilidades: igual em toda abertura do jogo = sorteio repetido.

@@ -41,7 +41,7 @@ Se usa o Thunderstore, atualize pelo gerenciador de mods.
   giram ou racham, e em alguns a lava sobe ou cai do alto. Eles entram no sorteio com os 124 mapas do jogo.
 - Condições raras nos mapas do jogo, no máximo uma por rodada: gravidade baixa, chuva de meteoros e água subindo.
 
-## Escudão (0.10.0 em teste)
+## Escudão
 
 Escolha **Escudão** no fim da lista de habilidades do jogo completo. Aperte o botão uma vez e aponte o mouse ou
 o analógico para a ameaça. O escudo acompanha a mira por 2 segundos e guarda a última direção se você soltar o analógico.

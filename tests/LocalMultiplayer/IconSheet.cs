@@ -10,7 +10,8 @@ namespace BoplLocalMultiplayer
 {
     // Desenha o círculo que fica sobre o personagem, com cada habilidade em cada cor de time, usando o prefab e o shader do
     // jogo. Grava a folha para olhar e mede o quanto cada ícone se destaca: nas cores do mod, nenhum pode sumir mais do que
-    // o pior caso das cores originais. Precisa de janela (-ComJanela 0).
+    // o pior caso das cores originais. Mede também o tamanho: um ícone do mod não pode esconder mais do círculo do que nove em
+    // cada dez originais, nem passar mais da beira dele do que todos. Precisa de janela (-ComJanela 0).
     internal sealed class IconSheet : MonoBehaviour
     {
         private const int FirstLevelScene = 6;
@@ -20,10 +21,13 @@ namespace BoplLocalMultiplayer
 
         // Fundo do círculo, sem a borda, em pixels da célula e com a origem embaixo, como a Unity guarda as texturas.
         private const float CircleRadius = 18f;
+
+        // Daqui para fora, nem a borda do círculo aparece: só o que passa do ícone.
+        private const float RimRadius = 22f;
         private static readonly Vector2 circleCenter = new Vector2(47.5f, 48.5f);
 
         private static readonly Vector3 origin = new Vector3(5000f, 5000f, 0f);
-        private static readonly Color sky = new Color32(0x48, 0xB6, 0xFA, 0xFF);
+        private static readonly Color32 sky = new Color32(0x48, 0xB6, 0xFA, 0xFF);
 
         private void Update()
         {
@@ -67,9 +71,12 @@ namespace BoplLocalMultiplayer
 
             Texture2D sheet = Read(camera.targetTexture);
             File.WriteAllBytes(Path.Combine(TestSettings.OutputDir, $"icones-{TestSettings.Index}.png"), sheet.EncodeToPNG());
-            HarnessPlugin.Quit(Measure(sheet.GetPixels32(), sheet.width, icons, teams)
-                ? "ícones visíveis em todos os times"
-                : "HÁ ÍCONES QUE SOMEM MAIS DO QUE NAS CORES ORIGINAIS");
+            Color32[] pixels = sheet.GetPixels32();
+            bool visible = Measure(pixels, sheet.width, icons, teams);
+            bool fitting = MeasureSize(pixels, sheet.width, icons, teams.Length);
+            HarnessPlugin.Quit(!visible ? "HÁ ÍCONES QUE SOMEM MAIS DO QUE NAS CORES ORIGINAIS"
+                : !fitting ? "HÁ ÍCONES MAIORES DO QUE OS ORIGINAIS"
+                : "ícones visíveis em todos os times e do tamanho dos originais");
         }
 
         // Uma linha por habilidade e uma coluna por cor, longe do nível, com uma câmera só para elas.
@@ -135,6 +142,46 @@ namespace BoplLocalMultiplayer
             string[] hidden = scores.Where(entry => entry.Score < limit).Select(entry => $"time {entry.Team} {Describe(entry)}").ToArray();
             HarnessPlugin.Log.LogInfo($"[icones] pior caso das cores originais: {limit.ToString("F1", CultureInfo.InvariantCulture)}; abaixo dele: {(hidden.Length == 0 ? "nenhum" : string.Join(", ", hidden))}");
             return hidden.Length == 0;
+        }
+
+        // Os ícones do jogo dividem a mesma folha, e os do mod têm a própria.
+        private static bool MeasureSize(Color32[] pixels, int width, NamedSprite[] icons, int blackColumn)
+        {
+            var sizes = new List<(string Name, bool Original, int Hidden, int Outside)>();
+            int circle = Enumerable.Range(0, CellPixels * CellPixels)
+                .Count(i => Vector2.Distance(new Vector2(i % CellPixels, i / CellPixels), circleCenter) <= CircleRadius);
+            for (int row = 0; row < icons.Length; row++)
+            {
+                int bottom = (icons.Length - 1 - row) * CellPixels;
+                int hidden = 100 * IconPixels(pixels, width, bottom, blackColumn).Length / circle;
+                int outside = 0;
+                for (int y = 0; y < CellPixels; y++)
+                {
+                    for (int x = 0; x < CellPixels; x++)
+                    {
+                        Color32 color = pixels[(bottom + y) * width + blackColumn * CellPixels + x];
+                        int change = Mathf.Abs(color.r - sky.r) + Mathf.Abs(color.g - sky.g) + Mathf.Abs(color.b - sky.b);
+                        outside += change > 60 && Vector2.Distance(new Vector2(x, y), circleCenter) > RimRadius ? 1 : 0;
+                    }
+                }
+
+                sizes.Add((icons[row].name, icons[row].sprite.texture == icons[0].sprite.texture, hidden, outside));
+            }
+
+            // O maior dos originais tapa o círculo inteiro, como faria um ícone que viesse sem círculo: ele não serve de limite.
+            int[] originals = sizes.Where(size => size.Original).Select(size => size.Hidden).OrderBy(hidden => hidden).ToArray();
+            int mostHidden = originals[originals.Length * 9 / 10 - 1];
+            int mostOutside = sizes.Where(size => size.Original).Max(size => size.Outside);
+            HarnessPlugin.Log.LogInfo($"[icones] nove em cada dez originais escondem de {originals[0]}% a {mostHidden}% do círculo, e eles passam até {mostOutside} pixels da beira");
+            foreach ((string name, bool original, int hidden, int outside) in sizes)
+            {
+                if (!original)
+                {
+                    HarnessPlugin.Log.LogInfo($"[icones] {name}, do mod, esconde {hidden}% e passa {outside} pixels");
+                }
+            }
+
+            return sizes.All(size => size.Original || (size.Hidden <= mostHidden && size.Outside <= mostOutside));
         }
 
         private static string Describe((int Team, string Icon, float Score) entry) => $"{entry.Icon} {entry.Score.ToString("F1", CultureInfo.InvariantCulture)}";

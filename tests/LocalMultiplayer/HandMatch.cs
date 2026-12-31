@@ -219,6 +219,7 @@ namespace BoplLocalMultiplayer
             HarnessPlugin.Log.LogInfo($"[rodada {round}] {SceneManager.GetActiveScene().name}, {(float)Updater.SimTimeSinceLevelLoaded:F0} s de jogo: {scores}");
             HarnessPlugin.Log.LogInfo($"[rodada {round}] habilidades: {string.Join(", ", uses.OrderByDescending(entry => entry.Value).Select(entry => $"{entry.Key} {entry.Value}"))}");
             GeyserWatch.LogRound(round);
+            ShieldWatch.LogRound(round);
             uses.Clear();
         }
 

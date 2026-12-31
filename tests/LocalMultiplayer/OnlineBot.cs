@@ -634,6 +634,7 @@ namespace BoplLocalMultiplayer
                 .Select(player => $"P{player.Id}={player.GamesWon}v/{player.Kills}k/{player.CauseOfDeath}{(player.WonThisRound ? "*" : "")}");
             HarnessPlugin.Log.LogInfo($"[rodada {Round}] {SceneManager.GetActiveScene().name} placar: {string.Join(" ", scores)}");
             GeyserWatch.LogRound(Round);
+            ShieldWatch.LogRound(Round);
         }
 
         private void Finish(string reason)

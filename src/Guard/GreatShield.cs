@@ -23,7 +23,7 @@ namespace BoplMorePlayers.Guard
             ability.SetCoolDown((Fix)ShieldState.Cooldown);
             ability.cooldownStoppedDuringTimeStop = true;
             prefab.AddComponent<ShieldMarker>();
-            list.sprites.Add(new NamedSprite(Key, ShieldArt.Icon(list.GetSprite(2)), prefab, false));
+            list.sprites.Add(new NamedSprite(Key, ShieldLook.Prepare(), prefab, false));
             Plugin.Log.LogInfo($"Escudão registrado no índice {list.IndexOf(Key)}");
         }
     }
@@ -84,11 +84,10 @@ namespace BoplMorePlayers.Guard
 
     internal sealed class GreatShield : MonoBehaviour
     {
+        private readonly ShieldLook look = new ShieldLook();
         private SlimeController slime;
         private Player player;
         private ShieldState state;
-        private SpriteRenderer arc;
-        private AudioSource sound;
 
         internal void Raise(SlimeController owner, PlayerInfo info)
         {
@@ -96,25 +95,7 @@ namespace BoplMorePlayers.Guard
             player = PlayerHandler.Get().GetPlayer(info.playerId);
             state = new ShieldState(info.forwardsVector, player.AimVector());
             enabled = true;
-            if (arc == null)
-            {
-                var node = new GameObject("Escudão");
-                node.transform.SetParent(transform, false);
-                arc = node.AddComponent<SpriteRenderer>();
-                arc.sprite = ShieldArt.Arc;
-                arc.sortingLayerName = "explosion";
-                arc.sortingOrder = 21;
-                sound = node.AddComponent<AudioSource>();
-                sound.playOnAwake = false;
-            }
-            arc.enabled = true;
-            Play(ShieldArt.Open);
-        }
-
-        private void Play(AudioClip clip)
-        {
-            var audio = AudioManager.Get();
-            sound.PlayOneShot(clip, audio.currentMasterVolume * audio.sfxVolume * .58f);
+            look.Open(slime, player);
         }
 
         internal void Step(Fix delta)
@@ -124,29 +105,16 @@ namespace BoplMorePlayers.Guard
             if (state.Left <= Fix.Zero) Lower();
         }
 
-        internal void Lower()
-        {
-            if (!enabled) return;
-            if (arc != null) Play(ShieldArt.Close);
-            enabled = false;
-        }
+        internal void Lower() => enabled = false;
 
         private void OnDisable()
         {
-            if (arc != null) arc.enabled = false;
+            look.Hide();
             enabled = false;
         }
 
-        // O brilho é visual. O teste de ângulo, o relógio e a mira usam a simulação fixa.
-        private void LateUpdate()
-        {
-            Vector2 v = (Vector2)state.Facing;
-            arc.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg);
-            float size = (float)slime.playerPhysics.radius * 2.15f * (state.Flashing ? 1.08f : 1);
-            Vector3 scale = transform.lossyScale;
-            arc.transform.localScale = new Vector3(size / scale.x, size / scale.y, 1);
-            arc.color = state.Flashing ? Color.white : new Color(.55f, .94f, 1, Mathf.Clamp01((float)state.Left * 5));
-        }
+        // O desenho é visual. O teste de ângulo, o relógio e a mira usam a simulação fixa.
+        private void LateUpdate() => look.Draw(state);
 
         internal bool Block(CollisionInformation hit)
         {
@@ -178,7 +146,7 @@ namespace BoplMorePlayers.Guard
             else return false;
 
             if (!state.Block(incoming, out bool impact)) return false;
-            if (impact) Play(ShieldArt.Clang);
+            if (impact) look.Hit(state, (Vector2)incoming);
             return true;
         }
     }
@@ -186,6 +154,7 @@ namespace BoplMorePlayers.Guard
     internal struct ShieldState
     {
         internal const int Cooldown = 6;
+        internal const int Duration = 2;
         internal Vec2 Facing { get; private set; }
         internal Fix Left { get; private set; }
         private Fix flash;
@@ -194,7 +163,7 @@ namespace BoplMorePlayers.Guard
         internal ShieldState(Vec2 forward, Vec2 aim)
         {
             Facing = aim == Vec2.zero ? forward : aim;
-            Left = (Fix)2;
+            Left = (Fix)Duration;
             flash = Fix.Zero;
         }
 

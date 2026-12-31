@@ -1,5 +1,6 @@
 using BoplFixedMath;
 using BoplMorePlayers.Guard;
+using BoplMorePlayers.Maps;
 using Xunit;
 
 namespace BoplMorePlayers.Tests
@@ -60,17 +61,53 @@ namespace BoplMorePlayers.Tests
             Assert.True(next);
         }
 
-        [Theory]
-        [InlineData(.25f, 0)]
-        [InlineData(.42f, 1)]
-        [InlineData(.18f, 2)]
-        public void EffectsAreAudibleWithoutClipping(float duration, int kind)
+        [Fact]
+        public void OpensAndClosesThroughTheSameFrames()
         {
-            var samples = ShieldSamples.Render(duration, kind);
-            Assert.InRange(samples.Max(Math.Abs), .18f, .99f);
-            Assert.InRange(samples.Average(x => x * x), .001f, .12f);
-            Assert.Equal(0, samples[0]);
-            Assert.InRange(Math.Abs(samples[^1]), 0f, .0001f);
+            const int Lifetime = ShieldState.Duration * 60;
+            int[] frames = Enumerable.Range(0, Lifetime).Select(age => ShieldArt.Frame(age, Lifetime - age, -1)).ToArray();
+
+            Assert.Equal(new[] { 0, 0, 0, 1, 1, 1, 2, 2, 2 }, frames.Take(ShieldArt.OpeningTicks));
+            Assert.Equal(frames, frames.Reverse().Select((frame, i) => frame < 3 ? frame : frames[i]));
+            Assert.Equal(new[] { 3, 4 }, frames.Skip(ShieldArt.OpeningTicks).SkipLast(ShieldArt.OpeningTicks).Distinct().Order());
         }
+
+        [Fact]
+        public void TurnsWhiteForAMomentWhenHit()
+        {
+            int white = ShieldArt.Poses.Length - 1;
+            Assert.True(ShieldArt.Poses[white].Struck);
+            Assert.Equal(new[] { true, true, true, true, false }, Enumerable.Range(0, 5).Select(ago => ShieldArt.Frame(40, 80, ago) == white));
+        }
+
+        [Fact]
+        public void NoFrameIsCutByTheEdgeOfThePicture()
+        {
+            foreach (ShieldArt.Pose pose in ShieldArt.Poses)
+            {
+                Picture plate = ShieldArt.Plate(pose);
+                Assert.DoesNotContain(Drawn(plate), at => at.X == 0 || at.Y == 0 || at.X == plate.Width - 1 || at.Y == plate.Height - 1);
+            }
+        }
+
+        // O jogo desenha o círculo do time com um pedaço fixo da folha em que o ícone está. O ícone cabe nele, como os do jogo.
+        [Fact]
+        public void TheIconComesWithTheTeamCircleAndFitsInIt()
+        {
+            Picture sheet = ShieldArt.IconSheet();
+            double icon = Farthest(at => at.X < ShieldArt.IconWidth && at.Y < ShieldArt.IconHeight, ShieldArt.IconWidth / 2.0, ShieldArt.IconHeight / 2.0);
+            double circle = Farthest(at => at.Y >= ShieldArt.IconHeight, 0.0828 * sheet.Width, 0.931 * sheet.Height);
+            Assert.InRange(circle / sheet.Width, 0.05, 0.053);
+            Assert.InRange(icon / circle, 0.75, 1);
+
+            double Farthest(Func<(int X, int Y), bool> part, double x, double y) =>
+                Drawn(sheet).Where(part).Max(at => Math.Sqrt(Math.Pow(at.X + 0.5 - x, 2) + Math.Pow(at.Y + 0.5 - y, 2)));
+        }
+
+        private static IEnumerable<(int X, int Y)> Drawn(Picture picture) =>
+            from y in Enumerable.Range(0, picture.Height)
+            from x in Enumerable.Range(0, picture.Width)
+            where picture.Pixels[(y * picture.Width + x) * 4 + 3] > 0
+            select (x, y);
     }
 }
