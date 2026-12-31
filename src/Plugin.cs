@@ -155,7 +155,11 @@ namespace BoplMorePlayers
                 typeof(ArrangeRemoteBoxesPatch),
                 typeof(AvatarSquaresPatch));
 
-            ApplyPatchGroup("tempestade", typeof(StormStartPatch), typeof(StormStepPatch), typeof(StormRevivePatch));
+            if (ApplyPatchGroup("tempestade", typeof(StormStartPatch), typeof(StormStepPatch), typeof(StormRevivePatch)))
+            {
+                SceneManager.sceneLoaded += (_, __) => StormLook.Prepare();
+            }
+
             ApplyPatchGroup("escudão", typeof(ShieldLabel), typeof(ShieldCast), typeof(ShieldRaise),
                 typeof(ShieldTick), typeof(ShieldHit), typeof(ShieldCatalog));
 

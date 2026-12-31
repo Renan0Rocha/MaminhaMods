@@ -82,7 +82,7 @@ namespace BoplMorePlayers.Tests
             Assert.InRange(low ? highPassed : lowPassed, 0f, 0.03f);
         }
 
-        private static Recording Fake(string name) => Tone(80f + 40f * name.Length);
+        internal static Recording Fake(string name) => Tone(80f + 40f * name.Length);
 
         // 3 segundos de uma nota só, em um lado só e com metade das amostras: a leitura precisa acertar os dois.
         private static Recording Tone(float frequency)

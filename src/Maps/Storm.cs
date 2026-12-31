@@ -72,7 +72,7 @@ namespace BoplMorePlayers.Maps
                     track.Y = pos.y;
                 }
                 bool strike = track.Clock.Step(time, pos.y >= limit);
-                if (strike) Strike(track.X, track.Y, track.Clock.Strikes);
+                if (strike) Strike(track.X, track.Clock.Strikes);
             }
             gone.Clear();
             foreach (var pair in tracks)
@@ -80,7 +80,7 @@ namespace BoplMorePlayers.Maps
             foreach (var slime in gone) tracks.Remove(slime);
         }
 
-        private void Strike(Fix aim, Fix height, int power)
+        private void Strike(Fix aim, int power)
         {
             objects.Clear();
             foreach (var item in Updater.updatables)
@@ -129,7 +129,7 @@ namespace BoplMorePlayers.Maps
             }
 
             bool lethal = StormClock.IsLethal(power);
-            look.Flash(time, x, height, end, absorbed, lethal);
+            look.Flash(time, x, end, absorbed, lethal);
             Plugin.Log.LogInfo($"Raio {power} no passo {time}, x={x}, fim={end}, bloco={rock != null}, absorvido={absorbed}");
             foreach (var slime in players)
             {
@@ -190,9 +190,9 @@ namespace BoplMorePlayers.Maps
                 if (pair.Key != null && !pair.Key.IsDestroyed) look.Cracks(pair.Key, pair.Value.Hits);
             foreach (var track in tracks.Values)
                 if (track.Seen == time && track.Clock.Cloud)
-                    look.Cloud(track.X, track.Y, track.Hidden, track.Clock);
+                    look.Target(track.X, track.Y, track.Hidden, track.Clock);
             look.End(ended);
-            if (ended && !look.HasFlashes) enabled = false;
+            if (ended && !look.IsActive) enabled = false;
         }
 
         private void OnDestroy() => look.Dispose();

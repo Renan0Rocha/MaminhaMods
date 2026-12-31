@@ -22,8 +22,7 @@ namespace BoplMorePlayers.Maps
                 return;
             }
 
-            Sound[] sounds = AudioManager.Get().sounds;
-            Dictionary<string, Recording> game = LavaMix.Ingredients.ToDictionary(name => name, name => Read(sounds.First(sound => sound.name == name).clip));
+            Dictionary<string, Recording> game = SoundClips.Read(LavaMix.Ingredients);
             mixing = Task.Run(() =>
             {
                 var watch = Stopwatch.StartNew();
@@ -70,24 +69,12 @@ namespace BoplMorePlayers.Maps
             }
         }
 
-        private static Recording Read(AudioClip clip)
-        {
-            var samples = new float[clip.samples * clip.channels];
-            return clip.GetData(samples, 0)
-                ? new Recording(samples, clip.channels, clip.frequency)
-                : throw new InvalidOperationException($"O som {clip.name} do jogo não pôde ser lido.");
-        }
-
         // O mesmo que AudioManager.Awake faz com os do jogo.
         private static void Install(AudioManager audio, SoundMix[] mixes)
         {
             Sound[] added = LavaSound.All.Select((sound, i) =>
             {
-                AudioClip clip = AudioClip.Create(sound.Name, mixes[i].Left.Length, 2, SoundMix.Rate, false);
-                clip.SetData(mixes[i].Interleave(), 0);
-
-                // Como o AudioManager, fica de uma fase para a outra.
-                clip.hideFlags = HideFlags.HideAndDontSave;
+                AudioClip clip = SoundClips.Create(sound.Name, mixes[i]);
                 AudioSource source = audio.gameObject.AddComponent<AudioSource>();
                 source.clip = clip;
                 source.volume = sound.Volume * audio.currentMasterVolume * audio.sfxVolume;

@@ -31,7 +31,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BoplMorePlayers.Tests" />
-    <EmbeddedResource Include="Maps\Thunder\*.wav" LogicalName="Thunder.%(Filename).wav" />
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>
 

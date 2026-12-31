@@ -7,21 +7,6 @@ namespace BoplMorePlayers.Tests
     public class StormTests
     {
         [Theory]
-        [InlineData("Rumble", 2000)]
-        [InlineData("Charge", 2000)]
-        [InlineData("Snap", 1320)]
-        [InlineData("Crash", 3400)]
-        public void EmbeddedCuesHaveTheExpectedLengthAndHeadroom(string name, int milliseconds)
-        {
-            float[] samples = StormSamples.Read(name);
-            Assert.Equal(milliseconds * StormSamples.Rate / 1000, samples.Length);
-            Assert.InRange(samples.Max(Math.Abs), .5f, .99f);
-            Assert.InRange(samples.Average(x => x * x), .001f, .12f);
-            Assert.Equal(0f, samples[0]);
-            Assert.Equal(0f, samples[^1]);
-        }
-
-        [Theory]
         [InlineData(0, 900, 1200)]
         [InlineData(3600, 4200, 4320)]
         public void FirstBoltPushesThenTheNextWarningIsLethal(int start, int first, int second)

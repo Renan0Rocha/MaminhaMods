@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BoplFixedMath;
 using HarmonyLib;
 using UnityEngine;
@@ -8,18 +9,28 @@ namespace BoplLocalMultiplayer
     [HarmonyPatch(typeof(GameSessionHandler), nameof(GameSessionHandler.UpdateSim))]
     internal static class StormWatch
     {
-        private static Component current;
+        // A nuvem desce, a carga se junta, a mira trava e o raio cai: primeiro o fraco, depois o que mata.
+        private static readonly HashSet<int> Photos = new HashSet<int>
+        {
+            668, 680, 739, 795, 830, 859, 901, 905, 909, 914, 925, 1040, 1110, 1175, 1200, 1204, 1212, 1222,
+        };
+
+        private static GameSessionHandler current;
         private static int ticks;
+        private static int rounds;
 
         private static void Prefix(GameSessionHandler __instance)
         {
             if (!__instance.gameInProgress || GameTime.IsTimeStopped()) return;
-            if (current == null || current.gameObject != __instance.gameObject)
+            if (current != __instance)
             {
-                current = __instance.GetComponent("Storm");
-                if (current == null) return;
+                current = __instance;
                 ticks = 0;
-                if (TestSettings.Storm) AccessTools.Field(current.GetType(), "limit").SetValue(current, SceneBounds.WaterHeight);
+                rounds++;
+                Component storm = __instance.GetComponent("Storm");
+                if (TestSettings.Camper || TestSettings.Storm)
+                    HarnessPlugin.Log.LogInfo($"[raio] rodada {rounds}, fase de {__instance.levelType}: {(storm == null ? "sem" : "com")} tempestade");
+                if (TestSettings.Storm && storm != null) AccessTools.Field(storm.GetType(), "limit").SetValue(storm, SceneBounds.WaterHeight);
             }
 
             ++ticks;
@@ -41,9 +52,7 @@ namespace BoplLocalMultiplayer
                     break;
                 }
             }
-            if (ticks == 739 || ticks == 859 || ticks == 901 || ticks == 914 ||
-                ticks == 1110 || ticks == 1175 || ticks == 1200)
-                HarnessPlugin.Screenshot("raio" + ticks);
+            if (Photos.Contains(ticks)) HarnessPlugin.Screenshot($"raio{rounds}-{ticks}");
         }
     }
 }

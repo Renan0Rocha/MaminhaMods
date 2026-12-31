@@ -54,12 +54,15 @@ A recarga de 6 segundos começa na ativação. Usar outra habilidade recolhe o e
 
 ## Tempestade
 
-Vale também em partidas locais. A partir do quinto segundo, cada personagem acumula exposição nos 25% superiores da arena,
-medidos entre a água e o teto do mapa. A nuvem aparece com 6 segundos de exposição, solta faíscas com 8 e trava a mira com 9.
-O raio cai com 10. Saia de lado no último segundo para esquivar. Descer por 3 segundos zera o contador, trocar de bloco no alto não.
+Vale também em partidas locais.
 
-A nuvem azul de olhos amarelos avisa que o primeiro raio vai empurrar para baixo. A nuvem vermelha com uma caveira
-avisa que o próximo raio mata. Isso vale a partir do segundo raio da sequência, mesmo se você desviou do primeiro.
+A partir do quinto segundo, cada personagem acumula exposição nos 25% superiores da arena, medidos entre a água e o teto do mapa.
+Com 6 segundos de exposição, nuvens descem e cobrem todo o alto da tela, mais baixas e mais claras em cima de quem está na mira.
+Com 8, uma bola de energia se forma nelas. Com 9, um facho de luz trava a mira, e o raio cai com 10. Saia de lado no último
+segundo para esquivar. Descer por 3 segundos zera o contador, trocar de bloco no alto não.
+
+A luz azul avisa que o primeiro raio vai empurrar para baixo. A luz vermelha avisa que o próximo raio mata. Isso vale a partir
+do segundo raio da sequência, mesmo se você desviou do primeiro.
 Qualquer personagem desprotegido no caminho pode ser atingido. O intervalo entre raios é de 5 segundos e cai para 2
 depois de um minuto de rodada. Parar o tempo pausa a tempestade.
 
@@ -89,7 +92,7 @@ dotnet build tests\LocalMultiplayer -c Release
 
 Para testar os raios, acrescente `-Parados -Rodadas 1 -Copias 2 -Camper` ao simulador, substituindo o número de cópias.
 O primeiro robô fica suspenso no alto. Use `-Tempestade` no lugar de `-Camper` para expor todos desde o chão.
-Com `-ComJanela 0`, a primeira cópia fotografa as duas nuvens, a trava de mira e os impactos.
+Com `-ComJanela 0`, a primeira cópia fotografa as nuvens, a trava de mira e os impactos.
 
 Para ouvir os efeitos dentro do jogo, compile o mod e o simulador e rode o comando abaixo. Entre na vaga livre,
 escolha suas habilidades e comece a rodada. Um robô fica suspenso no centro da arena. Sem interferência, ele recebe

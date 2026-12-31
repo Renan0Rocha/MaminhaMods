@@ -4,46 +4,73 @@ using UnityEngine;
 
 namespace BoplMorePlayers.Maps
 {
-    // Só apresentação. Os traços variam com o passo da simulação, sem consumir os sorteios da partida.
+    // O que se vê da tempestade: as nuvens no topo da tela, a carga que se junta nelas em cima de quem está na mira e o raio.
+    // Só apresentação: tudo segue os passos da partida, sem consumir os sorteios dela.
     internal sealed class StormLook
     {
-        private const int Lifetime = 58;
-        private const float Lift = 5.6f;
-        private static readonly Color Ink = new Color(.12f, .055f, .23f);
-        private static readonly Color Cyan = new Color(.18f, .96f, 1f);
-        private static readonly Color Pink = new Color(1f, .15f, .39f);
-        private static readonly Color Gold = new Color(1f, .88f, .25f);
-        private static readonly Color Violet = new Color(.36f, .17f, .94f);
-        private readonly StormCanvas canvas = new StormCanvas();
-        private readonly List<FlashInfo> flashes = new List<FlashInfo>();
-        private readonly Vector2[] trunk = new Vector2[64];
+        private static readonly StormColors weak =
+            new StormColors(new Color(0.72f, 0.98f, 1f), new Color(0f, 0.92f, 1f), new Color(0f, 0.47f, 1f));
+
+        private static readonly StormColors deadly =
+            new StormColors(new Color(1f, 0.8f, 0.78f), new Color(1f, 0.23f, 0.27f), new Color(0.6f, 0.03f, 0.16f));
+
+        // Os quadros do raio do jogo em cada descarga: o da frente e o espelhado. Ele cai, se desfaz e volta pelo mesmo caminho.
+        private static readonly int[,] weakFrames = { { 6, 3 }, { 7, 4 }, { 8, 0 }, { 9, 1 }, { 10, 2 }, { 11, 3 }, { 5, 4 }, { -1, 5 } };
+
+        private static readonly int[,] deadlyFrames =
+        {
+            { 6, 0 }, { 7, 1 }, { 8, 6 }, { 0, 7 }, { 1, 8 }, { 2, 9 }, { 3, 10 }, { 4, 11 }, { 5, -1 },
+        };
+
+        // Só pedaços soltos do raio, enquanto ele ainda procura o caminho.
+        private static readonly int[] looseFrames = { 3, 10, 4, 9, 11, 5 };
+
+        private readonly StormBand band = new StormBand();
+        private readonly StormBolts bolts = new StormBolts();
+        private readonly StormCanvas light = new StormCanvas("effect", -3);
+        private readonly StormCanvas marks = new StormCanvas("background", 4);
+        private readonly StormSounds sounds = new StormSounds();
+        private readonly List<Strike> strikes = new List<Strike>();
         private Transform root;
         private Camera view;
-        private int time;
-        private readonly StormSounds sounds = new StormSounds();
         private StormClock closest;
-        private bool heavy;
+        private int time;
+        private int targets;
         private bool thunder;
+        private bool heavy;
 
-        private struct FlashInfo
+        private readonly struct Strike
         {
-            public int Tick;
-            public float X;
-            public float Height;
-            public float End;
-            public bool Absorbed;
-            public bool Lethal;
+            public readonly int Tick;
+            public readonly float X;
+            public readonly float End;
+            public readonly bool Absorbed;
+            public readonly bool Lethal;
+
+            public Strike(int tick, float x, float end, bool absorbed, bool lethal)
+            {
+                Tick = tick;
+                X = x;
+                End = end;
+                Absorbed = absorbed;
+                Lethal = lethal;
+            }
         }
 
-        public bool HasFlashes => flashes.Count > 0;
+        // Enquanto ainda houver um raio ou uma nuvem na tela.
+        public bool IsActive => strikes.Count > 0 || band.Visible;
 
-        public void Flash(int tick, Fix x, Fix height, Fix end, bool absorbed, bool lethal)
+        // Um passo a cada cena que abre: o menu começa, e a escolha dos personagens termina. Se fosse na primeira rodada, ela daria uma
+        // travada quando os personagens nascem, de até meio segundo em um PC ocupado.
+        public static void Prepare()
         {
-            flashes.Add(new FlashInfo
-            {
-                Tick = tick, X = (float)x, Height = (float)height, End = (float)end,
-                Absorbed = absorbed, Lethal = lethal
-            });
+            StormBand.Prepare();
+            StormSounds.Prepare();
+        }
+
+        public void Flash(int tick, Fix x, Fix end, bool absorbed, bool lethal)
+        {
+            strikes.Add(new Strike(tick, (float)x, (float)end, absorbed, lethal));
             thunder = true;
             heavy |= lethal;
         }
@@ -52,254 +79,197 @@ namespace BoplMorePlayers.Maps
         {
             root = parent;
             time = tick;
-            canvas.Clear();
+            targets = 0;
             closest = null;
+            light.Clear();
+            marks.Clear();
+            bolts.Begin(parent);
+            if (view == null)
+            {
+                view = Camera.main;
+            }
+
+            if (view != null)
+            {
+                band.Begin(view, tick);
+            }
+        }
+
+        public void Target(Fix aim, Fix height, bool invisible, StormClock clock)
+        {
+            if (closest == null || clock.TicksLeft < closest.TicksLeft || (clock.TicksLeft == closest.TicksLeft && clock.NextIsLethal))
+            {
+                closest = clock;
+            }
+
+            // Quem está invisível não é entregue pela tempestade: ela só dá uma ideia de onde ele está.
+            float x = (float)aim;
+            float y = (float)height;
+            if (invisible)
+            {
+                x = clock.Locked ? x : Mathf.Round(x / 6f) * 6f;
+                y = Mathf.Ceil(y / 5f) * 5f;
+            }
+
+            targets++;
+            bool lethal = clock.NextIsLethal;
+            Color color = (lethal ? deadly : weak).Bolt;
+            float size = band.Scale * (lethal ? 0.85f : 0.65f);
+
+            // A nuvem pesa em cima dele e se acende por dentro, cada vez mais.
+            float charge = 1f - clock.TicksLeft / (4f * StormClock.Second);
+            float sink = 1.6f * charge * charge;
+            float flicker = Flicker(clock.Sparks ? 22 : 40);
+            band.Gather(x, sink, Alpha(color, 0.2f + 0.4f * charge + (0.3f + 0.3f * charge) * flicker));
+            Crawl(x, clock.Sparks ? 28 : 44, size, color);
+            if (!clock.Sparks)
+            {
+                return;
+            }
+
+            // A carga se junta em uma bola embaixo da nuvem, bem em cima dele.
+            var source = new Vector2(x, band.Edge - (0.4f + sink) * band.Scale);
+            bolts.Flare(source, size * (1.3f + 0.5f * flicker), Alpha(color, 0.35f + 0.35f * charge * flicker));
+            bolts.Orb(source, size, 2 * StormClock.Second - clock.TicksLeft, StormClock.Second - clock.TicksLeft, color);
+            if (!clock.Locked)
+            {
+                return;
+            }
+
+            // A mira travou: a coluna de luz e os pedaços de raio mostram onde ele vai cair.
+            float reach = Mathf.Clamp01((StormClock.Second - clock.TicksLeft) / 9f);
+            var foot = new Vector2(x, Mathf.Lerp(source.y, y - 12f, reach));
+            int turn = time / StormBolts.FrameTicks;
+            light.Beam(source, foot, 4f, Alpha(color, 0.6f), Alpha(color, 0f));
+            bolts.Bolt(source, foot, looseFrames[turn % looseFrames.Length], 0.75f, Alpha(color, 0.9f), turn % 2 == 0);
+        }
+
+        public void Cracks(StickyRoundedRectangle rock, int hits)
+        {
+            var shape = rock.rr;
+            var extents = shape.CalcExtents();
+            Vector2 center = (Vector2)shape.position;
+            Vector2 up = (Vector2)shape.up * (float)(extents.y + shape.radius);
+            Vector2 right = (Vector2)shape.right * (float)(extents.x + shape.radius);
+            var ink = new Color(0.08f, 0.07f, 0.16f, 0.6f);
+            for (int i = 0; i < hits; i++)
+            {
+                Vector2 middle = center + right * (i == 0 ? 0f : i == 1 ? 0.45f : -0.45f);
+                Vector2 first = middle + up * 0.97f;
+                Vector2 second = middle - right * 0.07f + up * 0.35f;
+                Vector2 third = middle + right * 0.05f - up * 0.05f;
+                marks.Stroke(first, second, 0.42f, ink, 0.75f);
+                marks.Stroke(second, third, 0.32f, ink, 0.6f);
+                marks.Stroke(third, middle - right * 0.03f - up * 0.6f, 0.2f, ink, 0f);
+                marks.Stroke(second, second - right * 0.13f - up * 0.25f, 0.24f, ink, 0f);
+            }
         }
 
         public void End(bool finished)
         {
             sounds.Update(root, closest, thunder, heavy, finished);
-            if (thunder && view != null && view.transform.parent != null &&
-                view.transform.parent.TryGetComponent(out ShakableCamera camera))
-                camera.AddTrauma(heavy ? .27f : .14f);
+            if (thunder && view != null && view.transform.parent != null && view.transform.parent.TryGetComponent(out ShakableCamera camera))
+            {
+                camera.AddTrauma(heavy ? 0.27f : 0.14f);
+            }
+
             thunder = heavy = false;
-            for (int i = flashes.Count - 1; i >= 0; i--)
+            for (int i = strikes.Count - 1; i >= 0; i--)
             {
-                var flash = flashes[i];
-                int age = time - flash.Tick;
-                if (age >= Lifetime) flashes.RemoveAt(i);
-                else Bolt(flash, age);
-            }
-            canvas.Show(root);
-        }
-
-        private static Color Alpha(Color c, float opacity) => new Color(c.r, c.g, c.b, Mathf.Clamp01(opacity));
-        private static Vector2 Direction(float angle) => new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-
-        private void Star(Vector2 center, float size, Color color)
-        {
-            Vector2 up = Vector2.up * size;
-            Vector2 side = Vector2.right * (.65f * size);
-            canvas.Stroke(center, center + up, size * .44f, color, 0);
-            canvas.Stroke(center, center - up, size * .44f, color, 0);
-            canvas.Stroke(center, center + side, size * .36f, color, 0);
-            canvas.Stroke(center, center - side, size * .36f, color, 0);
-        }
-
-        public void Cloud(Fix aim, Fix height, bool invisible, StormClock clock)
-        {
-            if (closest == null || clock.TicksLeft < closest.TicksLeft ||
-                (clock.TicksLeft == closest.TicksLeft && clock.NextIsLethal)) closest = clock;
-            bool lethal = clock.NextIsLethal;
-            Color charge = lethal ? Pink : Cyan;
-            Color spark = lethal ? Color.white : Gold;
-            float x = (float)aim;
-            if (invisible && !clock.Locked) x = Mathf.Round(x / 6f) * 6f;
-            float y = invisible ? Mathf.Ceil((float)height / 5f) * 5f : (float)height;
-            float t = clock.TicksLeft / (float)StormClock.Second;
-            float pulse = Mathf.Sin(t * (clock.Locked ? 23f : 9f));
-            float width = (clock.Locked ? 9f : 8f) + .25f * pulse;
-            float entry = Mathf.SmoothStep(0, 1, (4 - t) * 5f);
-            // No teto, o aviso passa para baixo do personagem. A câmera nunca decide a colisão.
-            if (view == null) view = Camera.main;
-            float top = view == null ? (float)SceneBounds.Camera_YMax :
-                view.ViewportToWorldPoint(new Vector3(.5f, 1, -view.transform.position.z)).y;
-            float sideY = top - y < 7.1f ? -1f : 1f;
-            float cloudY = Mathf.Min(y + sideY * (Lift + .14f * pulse), top - 2.65f);
-            var center = new Vector2(x, cloudY);
-            if (clock.Locked)
-            {
-                Vector2 focus = new Vector2(x, y);
-                canvas.Stroke(focus - Vector2.up * 10, focus + Vector2.up * 3.2f, 2f, Alpha(charge, .45f), 1, true);
-                for (int i = 0; i < 6; i++)
+                int age = time - strikes[i].Tick;
+                if (age < (strikes[i].Lethal ? deadlyFrames : weakFrames).GetLength(0) * StormBolts.FrameTicks)
                 {
-                    Vector2 p = focus - Vector2.up * (1.9f + i * 1.55f + t * 1.55f);
-                    canvas.Stroke(p, p - Vector2.up * .85f, .19f, Alpha(spark, 1 - i * .15f), .25f);
+                    Draw(strikes[i], age);
                 }
-
-                // As marcas convergem para a largura da descarga.
-                for (int sign = -1; sign <= 1; sign += 2)
+                else
                 {
-                    Vector2 tip = focus + new Vector2(sign * (1f + t * t), 0);
-                    for (int j = -1; j <= 1; j += 2)
-                        Arc(tip, tip + new Vector2(sign * .85f, j * .88f), .24f, spark);
+                    strikes.RemoveAt(i);
                 }
             }
-            canvas.Glow(center, width * 1.9f, width, Alpha(charge, .66f));
-            canvas.Cloud(center, width * (.68f + .32f * entry), lethal);
 
-            // Pequenas cargas convergem para as bordas da nuvem.
-            for (int i = 0; i < 9; i++)
-            {
-                float phase = Mathf.Repeat(t * .9f + i * .37f, 1f);
-                var dir = Direction(i * 2.4f + phase * .9f);
-                dir.y *= .43f;
-                var p = center + dir * (width * .45f + phase * 3f);
-                float size = Mathf.Sin(phase * Mathf.PI) * (clock.Sparks ? .47f : .31f);
-                canvas.Glow(p, size * 5, size * 5, charge);
-                Star(p, size, Color.white);
-            }
-
-            if (clock.Sparks)
-            {
-                float light = Mathf.Pow(Mathf.Max(0, Mathf.Cos(t * 18f)), 5);
-                canvas.Glow(center - Vector2.up * .75f, width, 4f, Alpha(charge, .55f * light));
-                for (int sign = -1; sign <= 1; sign += 2)
-                {
-                    var origin = center + new Vector2(sign * 2.35f, -.75f);
-                    var elbow = origin + new Vector2(sign * 1.15f, -1.35f + .26f * pulse);
-                    var bend = elbow - Vector2.right * (sign * .78f);
-                    var end = origin + new Vector2(sign * (1.6f + pulse * .4f), -2.6f);
-                    canvas.Glow(elbow, 3.1f, 3.1f, charge);
-                    Arc(origin, elbow, .28f, spark);
-                    Arc(elbow, bend, .23f, spark);
-                    Arc(bend, end, .18f, spark);
-                    Star(center + new Vector2(sign * (4.6f + .3f * pulse), .5f + sign * pulse), .55f, spark);
-                }
-            }
-        }
-
-        private void Arc(Vector2 a, Vector2 b, float width, Color color)
-        {
-            canvas.Stroke(a, b, width * 2.1f, Ink, .76f);
-            canvas.Stroke(a, b, width, color, .7f);
-        }
-
-        private void Bolt(FlashInfo f, int age)
-        {
-            int seed = f.Tick + Mathf.RoundToInt(f.X * 37);
-            Color charge = f.Lethal ? Pink : Cyan;
-            Color edge = f.Lethal ? new Color(.72f, .04f, .47f) : Violet;
-            var hit = new Vector2(f.X, f.End);
-            var source = new Vector2(f.X, Mathf.Max(f.Height + Lift, f.End + 5));
-            float life = age / 29f;
-            float power = 1f - Mathf.SmoothStep(0, 1, age / 19f);
-            if (power > 0)
-            {
-                // A descarga principal se divide e volta pelo mesmo caminho. Só as pontas vibram.
-                int count = Mathf.Clamp(Mathf.CeilToInt((source.y - hit.y) / 1.18f), 5, trunk.Length - 1);
-                for (int i = 0; i <= count; i++)
-                {
-                    float s = i / (float)count;
-                    float offset = i == 0 || i == count ? 0 :
-                        (Noise.Hash(i, 0, seed) - .5f) * 1.45f + (Noise.Hash(i, age / 3, seed) - .5f) * .45f;
-                    trunk[i] = Vector2.Lerp(source, hit, s) + Vector2.right * offset;
-                }
-                float width = (f.Lethal ? 1.26f : .94f) * Mathf.Sqrt(power);
-                canvas.Stroke(source, hit, 6.5f * width, Alpha(charge, .65f), .76f, true);
-                for (int i = 2; i < count - 2; i += 4)
-                {
-                    float sign = (i / 4) % 2 == 0 ? -1 : 1;
-                    Vector2 a = trunk[i];
-                    for (int j = 0; j < 5; j++)
-                    {
-                        float dx = .34f + Noise.Hash(i, j, seed) * 1.05f;
-                        Vector2 b = a + new Vector2(sign * dx, .26f - Noise.Hash(j, i, seed) * 1.3f);
-                        b.y = Mathf.Max(hit.y, b.y);
-                        float w = width * (.46f - .07f * j);
-                        canvas.Stroke(a, b, w * 2.1f, Alpha(edge, power), .65f);
-                        canvas.Stroke(a, b, w, j < 2 ? Color.white : charge, .55f);
-                        a = b;
-                    }
-                    Star(a, .39f * power, Color.white);
-                }
-
-                float opacity = Mathf.Min(1, power * 3);
-                canvas.Ribbon(trunk, count, width * 1.55f, Alpha(edge, opacity));
-                canvas.Ribbon(trunk, count, width * 1.1f, Alpha(charge, opacity));
-                canvas.Ribbon(trunk, count, width * .53f, Alpha(Color.white, opacity));
-                canvas.Glow(source, 12f * power, 7f * power, charge);
-                Star(source, 2.3f * power, Color.white);
-            }
-            if (!f.Absorbed) Afterglow(hit, age, seed, charge);
-            if (life < 1) Burst(hit, life, seed, f.Absorbed, charge, edge);
-        }
-
-        private void Afterglow(Vector2 hit, int age, int seed, Color charge)
-        {
-            float t = age / (float)Lifetime;
-            if (age < 8)
-            {
-                canvas.Glow(hit, 25, 14, Alpha(Color.white, .48f * (1 - age / 8f)));
-                return;
-            }
-            // Restos de carga perto do ponto de impacto, sem outra área de dano.
-            for (int i = 0; i < 6; i++)
-            {
-                float drift = Noise.Hash(i, 52, seed) - .5f;
-                float size = 2.5f + 3 * t;
-                var p = hit + new Vector2(drift * (2 + 5 * t), t * (2 + i * .68f));
-                canvas.Glow(p, size, size, Alpha(Ink, .37f * Mathf.Sin(t * Mathf.PI)));
-            }
-            if (age >= 38) return;
-            for (int sign = -1; sign <= 1; sign += 2)
-            {
-                Vector2 a = hit;
-                for (int j = 1; j <= 5; j++)
-                {
-                    var b = hit + new Vector2(sign * j * .66f, Noise.Hash(sign * j, age / 4, seed) * .72f);
-                    canvas.Stroke(a, b, .34f, Alpha(charge, 1 - t), .7f);
-                    canvas.Stroke(a, b, .15f, Alpha(Color.white, 1 - t), .6f);
-                    a = b;
-                }
-            }
-        }
-
-        private void Burst(Vector2 hit, float life, int seed, bool absorbed, Color charge, Color edge)
-        {
-            float fade = 1 - life;
-            float travel = absorbed ? fade * fade : 1 - fade * fade;
-            float r = 1 + 5f * travel;
-            canvas.Glow(hit, 16f * fade, 9f * fade, Alpha(charge, fade));
-            canvas.Glow(hit, 7f * fade, 5f * fade, Alpha(Color.white, fade));
-            for (int i = 0; i < 32; i++)
-            {
-                Vector2 p = Direction(i * Mathf.PI / 16f);
-                Vector2 q = Direction((i + 1) * Mathf.PI / 16f);
-                p.y *= .24f;
-                q.y *= .24f;
-                canvas.Stroke(hit + p * r, hit + q * r, .38f * fade, Alpha(charge, fade));
-            }
-            for (int i = 0; i < 17; i++)
-            {
-                float speed = .5f + .6f * Noise.Hash(i, 77, seed);
-                var direction = Direction(.12f + i * .18f);
-                var tip = hit + direction * ((1 + 6.5f * travel) * speed);
-                if (!absorbed) tip.y -= 3.4f * life * life;
-                float size = speed * fade;
-                var tail = tip - direction * (2.7f * size);
-                canvas.Stroke(tail, tip, .54f * size, edge, 0);
-                canvas.Stroke(tail, tip, .3f * size, i % 2 == 0 ? Color.white : charge, 0);
-                if (i % 3 == 0) Star(tip, size * .64f, Color.white);
-            }
-            Star(hit, fade * fade * 3.8f, Color.white);
-        }
-
-        public void Cracks(StickyRoundedRectangle rock, int hits)
-        {
-            var rr = rock.rr;
-            var e = rr.CalcExtents();
-            Vector2 center = (Vector2)rr.position;
-            Vector2 up = (Vector2)rr.up * (float)(e.y + rr.radius);
-            Vector2 right = (Vector2)rr.right * (float)(e.x + rr.radius);
-            for (int i = 0; i < hits; i++)
-            {
-                var p = center + right * (i == 0 ? 0f : i == 1 ? .45f : -.45f);
-                Vector2 a = p + up * .93f;
-                Vector2 b = p - right * .1f + up * .08f;
-                Vector2 c = p + right * .08f;
-                Color spark = hits > 1 ? Pink : Cyan;
-                Arc(a, b, .17f, spark);
-                Arc(b, c, .14f, spark);
-                Arc(c, p - up * .78f, .12f, spark);
-                canvas.Stroke(b, b - right * .15f - up * .32f, .2f, Ink, 0);
-            }
+            bolts.End();
+            light.Show(root);
+            marks.Show(root);
+            band.Show(root);
         }
 
         public void Dispose()
         {
-            sounds.Dispose();
-            canvas.Dispose();
+            bolts.Dispose();
+            light.Dispose();
+            marks.Dispose();
+            band.Dispose();
         }
+
+        private void Draw(Strike strike, int age)
+        {
+            StormColors colors = strike.Lethal ? deadly : weak;
+            int[,] frames = strike.Lethal ? deadlyFrames : weakFrames;
+            float size = strike.Lethal ? 1.35f : 1f;
+            var hit = new Vector2(strike.X, strike.End);
+            var source = new Vector2(strike.X, Mathf.Max(band.Edge - 0.4f * band.Scale, strike.End + 3f));
+
+            // O clarão da queda e o da volta.
+            int back = strike.Lethal ? 12 : 8;
+            float power = Mathf.Exp(-age / 5f) + (age < back ? 0f : 0.7f * Mathf.Exp(-(age - back) / 6f));
+            band.Flash(strike.X, Alpha(Color.Lerp(colors.Bolt, Color.white, power * 0.8f), power));
+            light.Beam(source, hit, 7f * size, Alpha(colors.Bolt, 0.5f * power), Alpha(colors.Bolt, 0.5f * power));
+            bolts.Flare(source, 1.6f * size, Alpha(colors.Bolt, power));
+
+            // A bola solta a carga e se desfaz: é dela que o raio sai.
+            bolts.Orb(source, 1.2f * size * Mathf.Clamp01(1.05f - age / 40f), 0, age, colors.Bolt);
+
+            int step = age / StormBolts.FrameTicks;
+            for (int i = 0; i < 2; i++)
+            {
+                if (frames[step, i] >= 0)
+                {
+                    bolts.Bolt(source, hit, frames[step, i], 1.2f * size, colors.Bolt, i == 1);
+                }
+            }
+
+            if (!bolts.Found)
+            {
+                light.Stroke(source, hit, 1.1f * size * power, Color.white);
+            }
+
+            if (strike.Absorbed)
+            {
+                // O buraco negro engole a descarga: sobra um clarão que se fecha.
+                bolts.Flare(hit, 1.4f * size * (1f - age / 24f), colors.Bolt);
+                return;
+            }
+
+            bolts.Flare(hit, 1.5f * size, Alpha(colors.Bolt, power));
+            bolts.Hit(hit, 0.85f * size, age, colors);
+        }
+
+        // De vez em quando, um raio curto corre pela beira de baixo da nuvem.
+        private void Crawl(float x, int every, float size, Color color)
+        {
+            int turn = time / every;
+            int frame = time % every / StormBolts.FrameTicks;
+            if (frame >= 4)
+            {
+                return;
+            }
+
+            float half = 4f + 3f * Noise.Hash(turn, targets, 91);
+            float slope = 1.2f * Noise.Hash(turn, targets, 92) - 0.6f;
+            float aside = 12f * Noise.Hash(turn, targets, 93) - 6f;
+            var center = new Vector2(x + aside * band.Scale, band.Edge + 0.5f * band.Scale);
+            Vector2 reach = new Vector2(half, slope) * band.Scale;
+            bolts.Bolt(center - reach, center + reach, 8 + frame, size, color, turn % 2 == 0);
+        }
+
+        // Um lampejo a cada tantos passos, em um momento sorteado: acende de uma vez e vai se apagando.
+        private float Flicker(int every)
+        {
+            int turn = time / every;
+            int age = time % every - (int)(0.5f * every * Noise.Hash(turn, targets, 94));
+            return age < 0 ? 0f : Mathf.Exp(-6f * age / every);
+        }
+
+        private static Color Alpha(Color color, float alpha) => new Color(color.r, color.g, color.b, Mathf.Clamp01(alpha));
     }
 }

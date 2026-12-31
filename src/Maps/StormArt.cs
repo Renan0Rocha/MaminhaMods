@@ -1,81 +1,165 @@
 using System;
-using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace BoplMorePlayers.Maps
 {
-    // Uma textura para toda a tempestade. Duas nuvens ilustradas e uma faixa de luz para os arcos e as partículas.
+    // Os desenhos da tempestade. A faixa de nuvens segue as do céu do jogo: poucas bolas grandes, sem contorno, claras em cima e mais
+    // escuras embaixo, com a tinta falhando na beira. Ela se repete para os lados sem emenda.
     internal static class StormArt
     {
-        private static readonly Paint Ink = Paint.Hex(0x160e36);
-        private static readonly Paint Warm = Paint.Hex(0xffdd52);
-        private static readonly Paint White = Paint.Hex(0xfffee7);
+        // Em unidades do jogo. A tela tem 60 de altura e 107 de largura.
+        public const float Width = 102.4f;
+        public const float Height = 12.8f;
 
-        private static readonly (int x, int y, int radius)[] Puffs =
+        // Quantos pontos de ruído cabem na largura: tem de ser inteiro, para o fim emendar no começo.
+        private const int Period = 64;
+
+        private static readonly Paint light = Paint.Hex(0x8DA0C4);
+        private static readonly Paint middle = Paint.Hex(0x7185AD);
+        private static readonly Paint dark = Paint.Hex(0x53668F);
+
+        // Um clarão redondo e uma faixa macia, para os efeitos feitos de traços.
+        public static Picture Beam()
         {
-            (-89, -12, 24), (-62, 1, 34), (-32, 13, 29), (3, 13, 42),
-            (46, 5, 32), (72, -3, 26), (93, -17, 18),
-            (-53, -17, 27), (51, -18, 26), (0, -8, 42)
-        };
-
-        public static Task<Picture> Draw() => Task.Run(() => Picture.Draw(256, 384, (x, y) =>
-        {
-            if (y >= 128) return Cloud(x - 128, y >= 256 ? y - 320 : y - 192, y >= 256);
-            // À esquerda, halo radial. À direita, faixa horizontal com o miolo opaco.
-            float r = x < 128 ? Length(x - 64, y - 64) : Math.Abs(y - 64);
-            float alpha = x < 128 ? (float)Math.Pow(Curve.Clamp(1 - r / 63), 2.4) : Curve.Step(62, 45, r);
-            return new Paint(1, 1, 1, alpha);
-        }));
-
-        private static float Length(float x, float y) => (float)Math.Sqrt(x * x + y * y);
-
-        private static Paint Cloud(float x, float y, bool lethal)
-        {
-            float edge = -100, lip = 0;
-            foreach (var puff in Puffs)
+            return Picture.Draw(256, 128, (x, y) =>
             {
-                float d = puff.radius - Length(x - puff.x, y - puff.y);
-                if (d > edge) edge = d;
-                if (d > 0 && y > puff.y && d < 7) lip = Math.Max(lip, Curve.Step(7, 1, d));
-            }
-            // Une os gomos laterais ao bojo sem deixar fendas embaixo.
-            edge = Math.Max(edge, 31 - Length(Math.Abs(x) * .38f, y + 9));
-            if (edge < -4) return Ink.WithAlpha(0);
-            if (edge < 0) return Ink.WithAlpha(Curve.Step(-4, -2, edge));
-
-            Paint rim = Paint.Hex(lethal ? 0xff6075 : 0x74efff);
-            Paint body = Paint.Hex(lethal ? 0x892658 : 0x454da5);
-            Paint baseColor = Paint.Hex(lethal ? 0x390e44 : 0x231649);
-            Paint color = Paint.Mix(baseColor, body, Curve.Step(-16, 37, y));
-            color = Paint.Mix(color, rim, .33f * lip + .33f * Curve.Step(26, 52, y));
-            if (edge < 5)
-                color = Paint.Mix(color, rim, Curve.Step(5, 2, edge) * (y < -12 ? .95f : .55f));
-
-            float u = Math.Abs(x);
-            // Borda acesa por baixo, iluminada pela descarga.
-            float wave = Math.Min(Length(u - 52, y + 1) - 25, Length(u - 3, y - 4) - 39);
-            if (wave > 0 && y < -16 && edge > 5)
-                color = Paint.Mix(color, rim, .45f * Curve.Step(0, 12, wave));
-            color = color.Glow(rim, .23f * Curve.Step(7, 0, Length(u - 68, y + 3) - 9) * Curve.Step(3, 8, Length(u - 68, y + 3)));
-
-            if (lethal)
-            {
-                // Caveira com olhos inclinados e dentes recortados, legível mesmo sem distinguir as cores.
-                float skull = Math.Max(28 - Length(x, (y - 4) * 1.06f), Math.Min(17 - u, 12 - Math.Abs(y + 17)));
-                if (y < -18 && Math.Abs(u - 6) < 2) skull = -1;
-                if (skull >= -3 && y < 32)
+                float across = Math.Abs(y - 64f);
+                if (x >= 128f)
                 {
-                    if (skull < 0 || (Length(u - 11, y - 2) < 9 && y < .63f * u - 1) ||
-                        (y < -7 && y > -14 && u < (-y - 6) * .72f)) return Ink;
-                    return y < -15 ? Paint.Hex(0xffbf87) : White;
+                    return new Paint(1f, 1f, 1f, Curve.Step(62f, 45f, across));
                 }
-            }
-            else
+
+                float distance = (float)Math.Sqrt((x - 64f) * (x - 64f) + across * across);
+                return new Paint(1f, 1f, 1f, (float)Math.Pow(Curve.Clamp(1f - distance / 63f), 2.4));
+            });
+        }
+
+        public static Picture Clouds(float pixelsPerUnit, int seed)
+        {
+            Ball[] balls = Heap(seed);
+            return Draw(pixelsPerUnit, (x, y) => At(balls, x, y, seed).Color);
+        }
+
+        // Por onde passa a luz de um raio dentro da nuvem: ela vaza pela beira das bolas, onde a nuvem é fina.
+        public static Picture Glow(float pixelsPerUnit, int seed)
+        {
+            Ball[] balls = Heap(seed);
+            return Draw(pixelsPerUnit, (x, y) => new Paint(1f, 1f, 1f, At(balls, x, y, seed).Thin));
+        }
+
+        private static Picture Draw(float pixelsPerUnit, Func<float, float, Paint> colorAt)
+        {
+            float pixel = 1f / pixelsPerUnit;
+            return Picture.Draw((int)Math.Round(Width * pixelsPerUnit), (int)Math.Round(Height * pixelsPerUnit), (x, y) => colorAt(x * pixel, y * pixel));
+        }
+
+        private readonly struct Ball
+        {
+            public readonly float X;
+            public readonly float Y;
+            public readonly float Radius;
+            public readonly int Seed;
+
+            public Ball(float x, float y, float radius, int seed)
             {
-                float eye = Math.Min(19 - Length(u - 23, y - 5), .61f * u - 13 - y);
-                if (eye > -3) return eye < 0 ? Ink : eye < 4 ? Warm : White;
-                if (y < -16 && y > -26 && Math.Abs(y + 23 - u * .45f) < 2) return Ink;
+                X = x;
+                Y = y;
+                Radius = radius;
+                Seed = seed;
             }
-            return color;
+
+            // A mais perto entre a bola e as cópias dela dos dois lados.
+            public float From(float x)
+            {
+                float across = x - X;
+                return across - Width * (float)Math.Round(across / Width);
+            }
+        }
+
+        // De trás para a frente: uma fila lá em cima, que enche a nuvem, e na frente dela a que faz o contorno de baixo.
+        private static Ball[] Heap(int seed)
+        {
+            var heap = new List<Ball>();
+            Row(6.6f, 0.8f, 4.2f, 0.8f, seed);
+            Row(4.5f, 1.4f, 3.3f, 1.1f, seed + 1);
+            return heap.ToArray();
+
+            // Cada bola encosta na vizinha: a distância segue o tamanho das duas, e a fila se ajeita até fechar a largura.
+            void Row(float bottom, float sway, float radius, float change, int luck)
+            {
+                const float Apart = 0.68f;
+                var sizes = new List<float>();
+                float length = 0f;
+                while (length < Width)
+                {
+                    float size = radius + (Noise.Hash(sizes.Count, 2, luck) * 2f - 1f) * change;
+                    sizes.Add(size);
+                    length += size * Apart * 2f;
+                }
+
+                var row = new List<Ball>();
+                float x = 0f;
+                for (int i = 0; i < sizes.Count; i++)
+                {
+                    float half = sizes[i] * Apart * Width / length;
+                    row.Add(new Ball(x + half, bottom + (Noise.Hash(i, 3, luck) * 2f - 1f) * sway + sizes[i], sizes[i], luck * 100 + i));
+                    x += half * 2f;
+                }
+
+                heap.AddRange(row.OrderBy(ball => ball.Radius + Noise.Hash(ball.Seed, 4, luck)));
+            }
+        }
+
+        private static (Paint Color, float Thin) At(Ball[] balls, float x, float y, int seed)
+        {
+            const float Cell = Period / Width;
+            float rough = Noise.Fractal(x * Cell * 2f, y * Cell * 2f, 4, seed, Period * 2) - 0.5f;
+            float brush = Noise.Fractal(x * Cell * 0.5f, y * Cell * 1.5f, 3, seed + 7, Period / 2) - 0.5f;
+
+            // Lá em cima é tudo nuvem.
+            Paint color = middle.WithAlpha(Curve.Step(6.3f, 7f, y + rough * 2f));
+            float thin = color.A * 0.25f;
+            foreach (Ball ball in balls)
+            {
+                float across = ball.From(x);
+                float up = y - ball.Y;
+                float reach = ball.Radius * 1.12f + 0.7f;
+                if (across * across + up * up > reach * reach)
+                {
+                    continue;
+                }
+
+                // Uma pincelada rala e torta por baixo, que sobra de um lado da bola.
+                float turn = Noise.Hash(ball.Seed, 5, seed) * 6.2832f;
+                float aside = across - (float)Math.Cos(turn) * 0.3f;
+                float above = up - (float)Math.Sin(turn) * 0.3f;
+                float loose = ball.Radius * 1.05f + rough * 1.1f - (float)Math.Sqrt(aside * aside + above * above);
+                float depth = ball.Radius + rough * 0.5f - (float)Math.Sqrt(across * across + up * up);
+                float body = Curve.Step(-0.08f, 0.14f, depth);
+                float cover = Math.Max(body, Curve.Step(-0.04f, 0.1f, loose) * 0.42f);
+                if (cover <= 0f)
+                {
+                    continue;
+                }
+
+                float lift = up / ball.Radius + brush * 0.8f + rough * 0.2f;
+                Paint shade = Paint.Mix(middle, light, Curve.Step(-0.15f, 0.7f, lift));
+                shade = Paint.Mix(shade, dark, Curve.Step(0f, -0.95f, lift));
+                color = Over(color, shade, cover);
+                float edge = Curve.Step(ball.Radius * 0.75f, 0f, depth) * (0.65f - 0.35f * up / ball.Radius);
+                thin = Curve.Mix(thin, edge, body);
+            }
+
+            return (color, thin * color.A);
+        }
+
+        // Tinta sobre tinta, também onde ainda não há nenhuma.
+        private static Paint Over(Paint under, Paint paint, float cover)
+        {
+            float alpha = cover + under.A * (1f - cover);
+            float share = cover / alpha;
+            return new Paint(Curve.Mix(under.R, paint.R, share), Curve.Mix(under.G, paint.G, share), Curve.Mix(under.B, paint.B, share), alpha);
         }
     }
 }

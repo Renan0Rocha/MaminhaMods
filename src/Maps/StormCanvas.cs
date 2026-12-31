@@ -4,22 +4,32 @@ using UnityEngine;
 
 namespace BoplMorePlayers.Maps
 {
-    // Um único desenho por quadro, mesmo com vários raios. As posições já estão em coordenadas do mundo.
+    // Traços e clarões soltos, um único desenho por quadro. As posições já estão em coordenadas do mundo.
     internal sealed class StormCanvas
     {
-        private static readonly Task<Picture> Art;
+        private const float ArtWidth = 256f;
+        private const float ArtHeight = 128f;
         private static readonly Rect Stripe = new Rect(160, 2, 64, 124);
+        private static readonly Task<Picture> Art;
+        private static Texture2D texture;
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Vector2> uv = new List<Vector2>();
         private readonly List<Color32> colors = new List<Color32>();
         private readonly List<int> indices = new List<int>();
+        private readonly string layer;
+        private readonly int order;
         private Mesh mesh;
         private MeshRenderer renderer;
         private Material material;
-        private Texture2D texture;
 
-        // Inicia a ilustração na abertura da primeira rodada, antes de aparecer o primeiro aviso.
-        static StormCanvas() => Art = StormArt.Draw();
+        // Pinta assim que o jogo abre: o ícone do escudo também passa por esta classe.
+        static StormCanvas() => Art = Task.Run(StormArt.Beam);
+
+        public StormCanvas(string layer = "explosion", int order = 20)
+        {
+            this.layer = layer;
+            this.order = order;
+        }
 
         public void Clear()
         {
@@ -40,14 +50,7 @@ namespace BoplMorePlayers.Maps
             if (mesh == null)
             {
                 if (!Art.IsCompleted) return;
-                Picture picture = Art.Result;
-                texture = new Texture2D(picture.Width, picture.Height, TextureFormat.RGBA32, true)
-                {
-                    wrapMode = TextureWrapMode.Clamp,
-                    filterMode = FilterMode.Trilinear
-                };
-                texture.SetPixelData(picture.Pixels, 0);
-                texture.Apply(true, true);
+                if (texture == null) texture = Upload(Art.Result, TextureWrapMode.Clamp);
                 material = new Material(Shader.Find("Sprites/Default")) { mainTexture = texture };
                 var node = new GameObject("tempestade");
                 node.transform.SetParent(root, true);
@@ -56,8 +59,8 @@ namespace BoplMorePlayers.Maps
                 node.AddComponent<MeshFilter>().sharedMesh = mesh;
                 renderer = node.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = material;
-                renderer.sortingLayerName = "explosion";
-                renderer.sortingOrder = 20;
+                renderer.sortingLayerName = layer;
+                renderer.sortingOrder = order;
             }
 
             mesh.Clear();
@@ -68,20 +71,35 @@ namespace BoplMorePlayers.Maps
             renderer.enabled = true;
         }
 
-        public void Cloud(Vector2 p, float width, bool lethal)
+        // Fica guardada de uma rodada para a outra: sem o hideFlags, a Unity a apagaria na troca de cena. Só se repete para os lados,
+        // senão a beira de cima aparece como um risco na de baixo.
+        public static Texture2D Upload(Picture picture, TextureWrapMode sideways)
         {
-            float y = lethal ? 256 : 128;
-            Box(p, width, width * .5f, Color.white, new Rect(2, y + 2, 252, 124));
+            var texture = new Texture2D(picture.Width, picture.Height, TextureFormat.RGBA32, true)
+            {
+                hideFlags = HideFlags.HideAndDontSave,
+                wrapModeU = sideways,
+                wrapModeV = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Trilinear
+            };
+            texture.SetPixelData(picture.Pixels, 0);
+            texture.Apply(true, true);
+            return texture;
         }
 
-        public void Glow(Vector2 p, float w, float h, Color color) =>
-            Box(p, w, h, color, new Rect(2, 2, 124, 124));
-
-        private void Box(Vector2 p, float w, float h, Color color, Rect area)
+        public void Glow(Vector2 p, float w, float h, Color color)
         {
             Vector2 side = new Vector2(w * .5f, 0);
             Vector2 up = new Vector2(0, h * .5f);
-            Quad(p - side, p + side, up, up, color, area);
+            Quad(p - side, p + side, up, up, color, color, new Rect(2, 2, 124, 124));
+        }
+
+        // Uma coluna de luz macia, com uma cor em cada ponta.
+        public void Beam(Vector2 a, Vector2 b, float width, Color first, Color last)
+        {
+            Vector2 d = (b - a).normalized;
+            Vector2 normal = new Vector2(-d.y, d.x) * (width * .5f);
+            Quad(a, b, normal, normal, first, last, new Rect(64, 2, 0, 124));
         }
 
         public void Stroke(Vector2 a, Vector2 b, float width, Color color, float taper = 1, bool soft = false)
@@ -89,38 +107,22 @@ namespace BoplMorePlayers.Maps
             Vector2 d = (b - a).normalized;
             Vector2 normal = new Vector2(-d.y, d.x) * (width * .5f);
             Vector2 cap = d * (width * (soft ? .03f : .18f));
-            Quad(a - cap, b + cap * taper, normal, normal * taper, color,
+            Quad(a - cap, b + cap * taper, normal, normal * taper, color, color,
                 soft ? new Rect(64, 2, 0, 124) : Stripe);
         }
 
-        // As duas bordas se encontram na bissetriz de cada curva, sem lacunas entre os segmentos.
-        public void Ribbon(Vector2[] path, int last, float width, Color color)
-        {
-            Vector2 side = Vector2.Perpendicular(path[1] - path[0]).normalized * (.5f * width);
-            for (int i = 1; i <= last; i++)
-            {
-                Vector2 normal = Vector2.Perpendicular(path[i] - path[i - 1]).normalized;
-                Vector2 next = i == last ? normal : Vector2.Perpendicular(path[i + 1] - path[i]).normalized;
-                Vector2 bisector = (normal + next).normalized;
-                Vector2 end = bisector * (.5f * width / Mathf.Max(.62f, Vector2.Dot(bisector, normal)));
-                Quad(path[i - 1], path[i], side, end, color, Stripe);
-                side = end;
-            }
-        }
-
-        private void Quad(Vector2 a, Vector2 b, Vector2 left, Vector2 right, Color color, Rect area)
+        private void Quad(Vector2 a, Vector2 b, Vector2 left, Vector2 right, Color first, Color last, Rect area)
         {
             int i = vertices.Count;
             vertices.Add(a - left);
             vertices.Add(a + left);
             vertices.Add(b - right);
             vertices.Add(b + right);
-            uv.Add(new Vector2(area.xMin / 256, area.yMin / 384));
-            uv.Add(new Vector2(area.xMin / 256, area.yMax / 384));
-            uv.Add(new Vector2(area.xMax / 256, area.yMin / 384));
-            uv.Add(new Vector2(area.xMax / 256, area.yMax / 384));
-            Color32 tint = color;
-            for (int j = 0; j < 4; j++) colors.Add(tint);
+            uv.Add(new Vector2(area.xMin / ArtWidth, area.yMin / ArtHeight));
+            uv.Add(new Vector2(area.xMin / ArtWidth, area.yMax / ArtHeight));
+            uv.Add(new Vector2(area.xMax / ArtWidth, area.yMin / ArtHeight));
+            uv.Add(new Vector2(area.xMax / ArtWidth, area.yMax / ArtHeight));
+            for (int j = 0; j < 4; j++) colors.Add(j < 2 ? first : last);
             indices.Add(i);
             indices.Add(i + 1);
             indices.Add(i + 2);
@@ -132,7 +134,6 @@ namespace BoplMorePlayers.Maps
         public void Dispose()
         {
             Object.Destroy(mesh);
-            Object.Destroy(texture);
             Object.Destroy(material);
         }
     }
