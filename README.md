@@ -54,7 +54,7 @@ A recarga de 6 segundos começa na ativação. Usar outra habilidade recolhe o e
 
 ## Tempestade
 
-Vale também em partidas locais.
+Vale também em partidas locais. Nos mapas do espaço não cai raio: lá a gravidade é menor, e todos passam mais tempo no alto.
 
 A partir do quinto segundo, cada personagem acumula exposição nos 25% superiores da arena, medidos entre a água e o teto do mapa.
 Com 6 segundos de exposição, nuvens descem e cobrem todo o alto da tela, mais baixas e mais claras em cima de quem está na mira.

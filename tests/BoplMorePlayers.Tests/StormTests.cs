@@ -41,6 +41,15 @@ namespace BoplMorePlayers.Tests
             Assert.False(StormClock.IsLethal(clock.Strikes));
         }
 
+        [Theory]
+        [InlineData(LevelType.grass, true)]
+        [InlineData(LevelType.snow, true)]
+        [InlineData(LevelType.space, false)]
+        public void ThereIsNoStormInSpace(LevelType level, bool falls)
+        {
+            Assert.Equal(falls, StormRules.FallsIn(level));
+        }
+
         [Fact]
         public void UpperQuarterUsesWaterAndMapTop()
         {

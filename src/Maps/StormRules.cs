@@ -5,6 +5,9 @@ namespace BoplMorePlayers.Maps
     // Geometria em ponto fixo, independente do zoom e da resolução de cada PC.
     internal static class StormRules
     {
+        // No espaço a gravidade é baixa e todos se movem muito mais, também no alto: lá não há de que punir ninguém.
+        public static bool FallsIn(LevelType level) => level != LevelType.space;
+
         public static Fix Limit(Fix top, Fix water) => top - (top - water) / (Fix)4L;
         public static Fix Distance(Fix x, Fix other) => x > other ? x - other : other - x;
 

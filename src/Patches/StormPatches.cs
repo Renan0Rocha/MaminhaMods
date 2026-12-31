@@ -9,7 +9,7 @@ namespace BoplMorePlayers.Patches
         internal static Storm Current;
         private static void Postfix(GameSessionHandler __instance)
         {
-            Current = __instance.gameObject.AddComponent<Storm>();
+            Current = StormRules.FallsIn(__instance.levelType) ? __instance.gameObject.AddComponent<Storm>() : null;
         }
     }
 
