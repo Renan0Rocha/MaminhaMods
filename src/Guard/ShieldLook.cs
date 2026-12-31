@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using BoplFixedMath;
@@ -18,7 +19,8 @@ namespace BoplMorePlayers.Guard
         private const float NormalRadius = 0.76f;
         private const float Reach = 2.4f;
 
-        // O tamanho das faíscas: as do jogo são de um laser batendo no chão.
+        // Quanto a ponta de uma flecha entra nele, e o tamanho das faíscas: as do jogo são de um laser batendo no chão.
+        private const float Bite = 0.5f;
         private const float SparkSize = 0.45f;
 
         private static readonly DetPhysics.BeamColors sparkColors = new DetPhysics.BeamColors
@@ -32,6 +34,7 @@ namespace BoplMorePlayers.Guard
         private static Task<Picture[]> painting;
         private static Sprite[] frames;
 
+        private readonly List<SpriteRenderer> arrows = new List<SpriteRenderer>();
         private SlimeController slime;
         private Player player;
         private SpriteRenderer plate;
@@ -89,6 +92,11 @@ namespace BoplMorePlayers.Guard
             int frame = ShieldArt.Frame(age, left, sinceHit);
             plate.sprite = frames[frame];
             Invisibility.SetAlphaBasedOnPlayerInvisibiltyTime(player, plate);
+            foreach (SpriteRenderer arrow in arrows)
+            {
+                arrow.color = plate.color;
+                arrow.enabled = frame > 1;
+            }
 
             if (sparks != null)
             {
@@ -122,6 +130,26 @@ namespace BoplMorePlayers.Guard
             sparks.transform.SetPositionAndRotation(slime.transform.position + (Vector3)(blow * (Reach * Size)), Quaternion.Euler(0f, 0f, Angle(blow) + 180f));
         }
 
+        // A flecha fica presa no escudo até ele fechar. É só uma figura igual: a de verdade já saiu da partida.
+        public void Stick(Arrow arrow, Vector2 travel)
+        {
+            SpriteRenderer model = arrow.GetComponentInChildren<SpriteRenderer>();
+            Vector2 way = travel.normalized;
+            Vector2 center = slime.transform.position;
+            Vector2 aside = (Vector2)arrow.transform.position - center;
+            aside -= way * Vector2.Dot(aside, way);
+            float tip = model.sprite.vertices.Max(point => point.y) * model.transform.lossyScale.y;
+
+            SpriteRenderer copy = Figure("flecha no escudo", plate.sortingOrder - 1);
+            copy.sprite = model.sprite;
+            copy.sharedMaterial = model.sharedMaterial;
+            copy.transform.localScale = model.transform.lossyScale;
+            copy.transform.SetPositionAndRotation(center + aside - way * (Reach * Size - Bite + tip), Quaternion.Euler(0f, 0f, Angle(way) - 90f));
+            copy.transform.SetParent(plate.transform, true);
+            arrows.Add(copy);
+            AudioManager.Get().Play("arrowHit");
+        }
+
         public void Hide()
         {
             if (plate != null)
@@ -133,6 +161,16 @@ namespace BoplMorePlayers.Guard
             {
                 sparks.gameObject.SetActive(false);
             }
+
+            foreach (SpriteRenderer arrow in arrows)
+            {
+                if (arrow != null)
+                {
+                    UnityEngine.Object.Destroy(arrow.gameObject);
+                }
+            }
+
+            arrows.Clear();
         }
 
         private void Build()

@@ -49,8 +49,9 @@ A recarga de 6 segundos começa na ativação. Usar outra habilidade recolhe o e
 
 - O arco de 120° protege quem segura o escudo contra projéteis, laser, explosões e colisões letais de frente.
 - Mire contra a trajetória da flecha ou do laser. Para minas e granadas, mire no centro da explosão.
+- A flecha bloqueada fica presa no escudo e some com ele.
 - Golpes pelas costas, empurrões, esmagamento, lava, buraco negro e a tempestade continuam perigosos.
-  O escudo não reflete tiros nem protege aliados atrás de você.
+  O escudo não reflete tiros nem protege aliados atrás de você, mas a flecha para nele.
 
 ## Tempestade
 

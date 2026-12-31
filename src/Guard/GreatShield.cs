@@ -147,6 +147,12 @@ namespace BoplMorePlayers.Guard
 
             if (!state.Block(incoming, out bool impact)) return false;
             if (impact) look.Hit(state, (Vector2)incoming);
+            if (source.TryGetComponent<Arrow>(out var arrow))
+            {
+                // Sem isto a flecha atravessaria o escudo e o personagem, e seguiria voando.
+                look.Stick(arrow, (Vector2)hit.colliderImpactVelocity);
+                Updater.DestroyFix(arrow.gameObject);
+            }
             return true;
         }
     }
