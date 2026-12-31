@@ -15,16 +15,16 @@ Bopl Battle with up to **8 players**, online through Steam invites or on the sam
 - **Rare round conditions** on the game's own maps, one at most per round: low gravity, a meteor shower or rising water.
 
 - **Lightning storms.** Starting five seconds into the round, spending ten seconds in the top quarter of the arena attracts
-  lightning. The blue cloud warns of a downward push. The red skull warns of a lethal strike, starting with the second
-  bolt in the sequence. Dodge in the last second or drop below the danger zone for three seconds to reset.
-  Platforms block the bolt but break after repeated hits.
+  lightning. Clouds roll in across the top of the screen and light up above the target: blue warns of a downward push, and
+  red warns of a lethal strike, starting with the second bolt in the sequence. Dodge in the last second or drop below the
+  danger zone for three seconds to reset. Platforms block the bolt but break after repeated hits. Space maps have no storms.
 
 Made for Bopl Battle 2.5.1.
 
 ## How to play
 
 **Everyone in the lobby needs this mod, in the same version.** The bottom right corner of the main menu shows yours, for example
-`2.5.1 + BoplMorePlayers 0.9.0`.
+`2.5.1 + BoplMorePlayers 0.12.0`.
 
 - **Online:** start the game from the mod manager first, then invite your friends or accept an invite through Steam. If you accept an
   invite with the game closed, Steam opens it without mods.

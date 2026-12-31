@@ -21,7 +21,7 @@ namespace BoplMorePlayers
     {
         public const string Guid = "com.renanrocha.boplmoreplayers";
         public const string Name = "BoplMorePlayers";
-        public const string Version = "0.11.0";
+        public const string Version = "0.12.0";
 
         internal static ManualLogSource Log;
 

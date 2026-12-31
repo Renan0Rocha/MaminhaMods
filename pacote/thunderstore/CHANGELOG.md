@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0
+
+- Storms redrawn in the game's own style: clouds cover the whole top of the screen and light up above the target, and the bolts,
+  sparks and thunder are built from the game's own art and sounds.
+- No storms on space maps.
+- The Great Shield now takes your character's color, has an icon the size of the others, and opens, shakes and closes like the
+  game's own abilities.
+- A blocked arrow now sticks in the shield. Before, it went through and kept flying.
+
 ## 0.11.0
 
 - Rare round conditions on the game's own maps, one at most per round: low gravity (8%), meteor shower (5%) and rising water (2%).

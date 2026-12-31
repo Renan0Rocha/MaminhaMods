@@ -1,5 +1,15 @@
 # O que mudou em cada versão
 
+## 0.12.0 (31/12/2026)
+
+Tempestade e Escudão refeitos no estilo do jogo, e sem raios nos mapas do espaço.
+
+- As nuvens agora cobrem todo o alto do céu e se juntam em cima de quem acampa. Azul empurra, vermelho mata.
+- O raio, o trovão e as faíscas são feitos com os desenhos e os sons do próprio jogo.
+- Nos mapas do espaço não cai raio.
+- O Escudão tem a cor do seu personagem e um ícone do tamanho dos outros. Ele abre, treme e fecha como as outras habilidades.
+- A flecha bloqueada fica presa no escudo. Antes, ela atravessava e seguia voando.
+
 ## 0.11.0 (29/12/2026)
 
 Condições raras mudam a rodada: gravidade baixa, chuva de meteoros e água subindo.
