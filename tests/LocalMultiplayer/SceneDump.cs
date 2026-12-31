@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -97,17 +98,72 @@ namespace BoplLocalMultiplayer
                          .OrderBy(renderer => SortingLayer.GetLayerValueFromID(renderer.sortingLayerID)).ThenBy(renderer => renderer.sortingOrder)
                          .ThenByDescending(renderer => renderer.transform.position.z))
             {
-                IEnumerable<string> materials = renderer.sharedMaterials.Select(material => material == null ? "-" : $"{material.name} <{material.shader.name}>");
-                text.Append($"{renderer.sortingLayerName}/{renderer.sortingOrder} {PathOf(renderer.transform)} {renderer.GetType().Name} " +
-                            $"visível={renderer.enabled && renderer.gameObject.activeInHierarchy} camada={LayerMask.LayerToName(renderer.gameObject.layer)} " +
-                            $"centro={V(renderer.bounds.center)} tam={V(renderer.bounds.size)} materiais=[{string.Join(" | ", materials)}]");
-                if (renderer is SpriteRenderer sprite)
+                Append(text, renderer);
+            }
+        }
+
+        // O que uma habilidade do jogo cria e como cada parte é desenhada: segue os prefabs guardados nos campos dos componentes.
+        public static void WriteAbility(string ability)
+        {
+            var text = new StringBuilder();
+            var waiting = new Queue<GameObject>();
+            var seen = new HashSet<GameObject>();
+            waiting.Enqueue(SteamManager.instance.abilityIconsFull.sprites.First(icon => icon.name == ability).associatedGameObject);
+            while (waiting.Count > 0)
+            {
+                GameObject prefab = waiting.Dequeue().transform.root.gameObject;
+                if (!seen.Add(prefab))
                 {
-                    text.Append($" cor={Hex(sprite.color)} modo={sprite.drawMode} máscara={sprite.maskInteraction} sprite={Describe(sprite.sprite)}");
+                    continue;
                 }
 
-                text.AppendLine();
+                text.AppendLine($"\n# {prefab.name}");
+                Append(text, prefab.transform, 0);
+                Renderer[] renderers = prefab.GetComponentsInChildren<Renderer>(true);
+                foreach (Renderer renderer in renderers)
+                {
+                    Append(text, renderer);
+                }
+
+                foreach (Material material in renderers.SelectMany(renderer => renderer.sharedMaterials).Where(material => material != null).Distinct())
+                {
+                    Append(text, material);
+                }
+
+                foreach (MonoBehaviour part in prefab.GetComponentsInChildren<MonoBehaviour>(true).Where(part => part != null))
+                {
+                    foreach (FieldInfo field in part.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                    {
+                        object value = field.GetValue(part);
+                        GameObject other = value as GameObject ?? (value is Component component && component != null ? component.gameObject : null);
+                        if (other != null)
+                        {
+                            text.AppendLine($"    {part.GetType().Name}.{field.Name} -> {PathOf(other.transform)}");
+                            waiting.Enqueue(other);
+                        }
+                        else if (value is string || value is ValueType || value is AnimationData)
+                        {
+                            text.AppendLine($"    {part.GetType().Name}.{field.Name} = {value}");
+                        }
+                    }
+                }
             }
+
+            File.WriteAllText(Path.Combine(TestSettings.OutputDir, $"habilidade-{ability}.txt"), text.ToString());
+        }
+
+        private static void Append(StringBuilder text, Renderer renderer)
+        {
+            IEnumerable<string> materials = renderer.sharedMaterials.Select(material => material == null ? "-" : $"{material.name} <{material.shader.name}>");
+            text.Append($"{renderer.sortingLayerName}/{renderer.sortingOrder} {PathOf(renderer.transform)} {renderer.GetType().Name} " +
+                        $"visível={renderer.enabled && renderer.gameObject.activeInHierarchy} camada={LayerMask.LayerToName(renderer.gameObject.layer)} " +
+                        $"centro={V(renderer.bounds.center)} tam={V(renderer.bounds.size)} materiais=[{string.Join(" | ", materials)}]");
+            if (renderer is SpriteRenderer sprite)
+            {
+                text.Append($" cor={Hex(sprite.color)} modo={sprite.drawMode} máscara={sprite.maskInteraction} sprite={Describe(sprite.sprite)}");
+            }
+
+            text.AppendLine();
         }
 
         private static void WritePlatformPrefabs(StringBuilder text)
@@ -130,11 +186,16 @@ namespace BoplLocalMultiplayer
             foreach (Material material in Object.FindObjectsOfType<Renderer>(true).SelectMany(renderer => renderer.sharedMaterials)
                          .Where(material => material != null).Distinct().OrderBy(material => material.name))
             {
-                text.AppendLine($"{material.name} <{material.shader.name}> fila={material.renderQueue} palavras=[{string.Join(" ", material.shaderKeywords)}]");
-                for (int i = 0; i < material.shader.GetPropertyCount(); i++)
-                {
-                    text.AppendLine($"    {material.shader.GetPropertyName(i)} ({material.shader.GetPropertyType(i)}) = {ValueOf(material, i)}");
-                }
+                Append(text, material);
+            }
+        }
+
+        private static void Append(StringBuilder text, Material material)
+        {
+            text.AppendLine($"{material.name} <{material.shader.name}> fila={material.renderQueue} palavras=[{string.Join(" ", material.shaderKeywords)}]");
+            for (int i = 0; i < material.shader.GetPropertyCount(); i++)
+            {
+                text.AppendLine($"    {material.shader.GetPropertyName(i)} ({material.shader.GetPropertyType(i)}) = {ValueOf(material, i)}");
             }
         }
 

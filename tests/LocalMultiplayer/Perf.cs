@@ -47,6 +47,8 @@ namespace BoplLocalMultiplayer
         private static uint seed;
         private static bool measuring;
         private static double roundStartedAt;
+        private static double longestFrame;
+        private static float longestFrameAt;
         private static int firstTick;
         private static int lastTick;
         private static int ticksBefore;
@@ -185,6 +187,12 @@ namespace BoplLocalMultiplayer
             ticksPerFrame[Math.Min(ticks, ticksPerFrame.Length - 1)]++;
             double frame = Time.unscaledDeltaTime * 1000.0;
             frameTimes.Add(frame);
+            if (frame > longestFrame)
+            {
+                longestFrame = frame;
+                longestFrameAt = (float)Updater.SimTimeSinceLevelLoaded;
+            }
+
             delays.Add(Host.delayBufferSize);
 
             // Host.Update só soma em timeSpentHalted quando está na hora do próximo passo e a fila está vazia; cada passo dado zera.
@@ -219,6 +227,7 @@ namespace BoplLocalMultiplayer
         {
             measuring = true;
             roundStartedAt = now;
+            longestFrame = 0;
             firstTick = lastTick = Updater.SimulationTicks;
             ticksPerFrame = new int[10];
             stalledFrames = 0;
@@ -260,14 +269,14 @@ namespace BoplLocalMultiplayer
             var text = new StringBuilder();
             text.AppendFormat(CultureInfo.InvariantCulture,
                 "[medida] rodada {0}, {1} jogadores: {2:F0} s, {3:F1} passos/s, {4:F0} fps; parou {5} vezes ({6:F1}/min), {7:F0} ms ao todo, " +
-                "pior {8:F0} ms, por causa de {9}; atraso {10:F1} passos, medido {17:F0} ms (p95 {18:F0}, {19} toques perdidos de {20}); quadro p50 {11:F1} p99 {12:F1} máx {13:F0} ms; passos por quadro {14}; " +
+                "pior {8:F0} ms, por causa de {9}; atraso {10:F1} passos, medido {17:F0} ms (p95 {18:F0}, {19} toques perdidos de {20}); quadro p50 {11:F1} p99 {12:F1} máx {13:F0} ms, aos {21:F1} s; passos por quadro {14}; " +
                 "lixo {15:F0} KB/s, {16} coletas",
                 OnlineBot.Round, host.clients.Count + 1, seconds, ticks / seconds, frameTimes.Count / seconds, stalls.Count,
                 stalls.Count / seconds * 60, stalls.Sum(), stalls.Count > 0 ? stalls.Max() : 0,
                 waitedFor.Count == 0 ? "ninguém" : string.Join(" ", waitedFor.OrderByDescending(entry => entry.Value).Select(entry => $"{entry.Key}={entry.Value}")),
                 delays.Average(), sorted[sorted.Length / 2], sorted[(int)(sorted.Length * 0.99)], sorted[sorted.Length - 1],
                 string.Join("/", ticksPerFrame.Take(5)), allocated / 1024 / seconds, GC.CollectionCount(0) - collections,
-                sortedDelays.Average(), sortedDelays[(int)(sortedDelays.Length * 0.95)], lostChanges, realDelays.Count);
+                sortedDelays.Average(), sortedDelays[(int)(sortedDelays.Length * 0.95)], lostChanges, realDelays.Count, longestFrameAt);
             HarnessPlugin.Log.LogInfo(text.ToString());
 
             foreach (KeyValuePair<string, Meter> entry in meters)

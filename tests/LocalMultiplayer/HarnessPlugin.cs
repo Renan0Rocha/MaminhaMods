@@ -238,11 +238,12 @@ namespace BoplLocalMultiplayer
             System.Diagnostics.Process.GetCurrentProcess().Kill();
         }
 
-        internal static void Screenshot(string name)
+        // detail: quantas vezes maior que a janela, para olhar de perto.
+        internal static void Screenshot(string name, int detail = 1)
         {
             if (TestSettings.Screenshots)
             {
-                ScreenCapture.CaptureScreenshot(Path.Combine(TestSettings.OutputDir, $"{name}-{TestSettings.Index}.png"));
+                ScreenCapture.CaptureScreenshot(Path.Combine(TestSettings.OutputDir, $"{name}-{TestSettings.Index}.png"), detail);
             }
         }
     }

@@ -25,6 +25,8 @@ namespace BoplLocalMultiplayer
     //   som;NOME                            grava em som-NOME.wav o som que o jogo chama assim; "todos" grava todos (SoundDump)
     //   grava;NOME;SEGUNDOS                 grava em gravacao-NOME.wav o que o jogo tocar daqui para a frente, sem parar a lista
     //   tocados;NOME                        grava em tocados-NOME.tsv quantas vezes cada som já tocou
+    //   arte;TEXTO                          grava em arte/ os desenhos com TEXTO no nome e, em arte-0.tsv, a lista de todos (ArtDump)
+    //   habilidade;NOME                     grava em habilidade-NOME.txt o que ela cria e como cada parte é desenhada (SceneDump)
     // CAMINHO é o começo do caminho que aparece nesses arquivos e vale para tudo que está dentro dele.
     internal static class SceneTweaks
     {
@@ -75,6 +77,12 @@ namespace BoplLocalMultiplayer
                     case "tocados":
                         SoundDump.WritePlayed(parts[1]);
                         break;
+                    case "habilidade":
+                        SceneDump.WriteAbility(parts[1]);
+                        break;
+                    case "arte":
+                        ArtDump.Save(parts[1]);
+                        break;
                     default:
                         Renderer[] renderers = RenderersAt(parts[1]).ToArray();
                         foreach (Renderer renderer in renderers)
@@ -88,7 +96,7 @@ namespace BoplLocalMultiplayer
             }
         }
 
-        private static void Throw(int player, Vec2 position)
+        public static void Throw(int player, Vec2 position)
         {
             SlimeController slime = Object.FindObjectOfType<GameSessionHandler>().slimeControllers[player];
             slime.playerPhysics.UnGround(true, false);
